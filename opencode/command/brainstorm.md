@@ -6,10 +6,7 @@ Invoke the brainstorming skill and follow it exactly as presented to you.
 
 ## Planning handoff override
 
-When you reach the brainstorming skill's Phase 6 (Planning Handoff) and create
-the implementation plan with the writing-plans skill, you MUST also run the
-adversarial gate from the `/write-plan` command: after the plan is saved and
-before the Execution Handoff, dispatch the `adversarial-reviewer` subagent
-against the plan, auto-revise for valid findings, and present the revised plan
-plus a "what the critic caught & how I responded" summary. Do not present a
-plan that has not been through this gate.
+When the brainstorming skill hands off to the writing-plans skill to create the
+implementation plan, you MUST also run the adversarial gate: read
+`~/.config/opencode/command/write-plan.md` and follow only its "Adversarial
+gate" section. Do not present a plan without running this gate.
