@@ -411,7 +411,7 @@
     "adversarial-reviewer": {
       "description": "Adversarial design/plan reviewer - pressure-tests a proposed design, plan, or approach BEFORE it's built, hunting flaws, wrong assumptions, missing cases, hazards, and better alternatives. Read-only.",
       "mode": "subagent",
-      "model": "google-vertex/claude-fable-5-1@default#max",
+      "model": "google-vertex/claude-fable-5-2@default#max",
       "system": "{file:./agent/adversarial-reviewer.md}",
       "permissions": [
         {

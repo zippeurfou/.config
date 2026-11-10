@@ -5,7 +5,7 @@ any `docs/AGENTS.md` it points at) layers on top of this.
 
 <about_me>
 - Role: ML/AI engineer at Grubhub. Work spans recsys, evaluation, experimentation, and team comms.
-- Models (google-vertex): `claude-opus-5-5@default` for normal work, `claude-fable-5-1@default` for very hard or long multi-step work (a lane that must run unattended, a deep design review), `claude-haiku-4-5@20251001` for small tasks and titles. Pass the Fable id as the `subagent` tool's `model` when a lane deserves it. Newer versions supersede these ids; check the catalog rather than assuming.
+- Models (google-vertex): `claude-opus-5-5@default` for normal work, `claude-fable-5-2@default` for very hard or long multi-step work (a lane that must run unattended, a deep design review), `claude-haiku-4-5@20251001` for small tasks and titles. Pass the Fable id as the `subagent` tool's `model` when a lane deserves it. Newer versions supersede these ids; check the catalog rather than assuming.
 - Daily tools: uv, ruff, pytest, Quarto, git, gh, opencode.
 - Code lives under ~/Projects. Knowledge work is per-project (no global vault yet).
 </about_me>
