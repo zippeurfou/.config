@@ -8,7 +8,8 @@ Keeps the user's messages (including answers to the agent's questions) and the
 main agent's text replies, oldest first. Subagent reports, other tool calls and
 thinking are left out. Each message is capped, long lines are wrapped so the
 read tool can load them, and the total is capped with the most recent kept.
-stdlib only.
+When anything is cut, one sentence says what, in the transcript header and in
+the JSON `capped` field. stdlib only.
 
 Usage:
   uv run recall.py [session_id]
@@ -34,7 +35,7 @@ API_TIMEOUT = 60
 PAGE_LIMIT = 200
 MAX_PAGES = 5_000
 MAX_MESSAGE_CHARS = 20_000
-MAX_TOTAL_CHARS = 600_000
+MAX_TOTAL_CHARS = 1_200_000
 WRAP_WIDTH = 1_500
 OUT_DIR = os.path.join(os.path.realpath(tempfile.gettempdir()), "opencode", "recall")
 
@@ -61,6 +62,14 @@ class Transcript(NamedTuple):
     markdown: str
     kept: int
     dropped: int
+    capped: str | None
+
+
+class _Block(NamedTuple):
+    role: str
+    stamp: str | None
+    rendered: str
+    cut: int
 
 
 def _question_answer(part: dict) -> str | None:
@@ -139,43 +148,90 @@ def clean_text(text: str) -> str:
     return CONTROL_CHARS.sub("", text)
 
 
-def _heading(role: str, message: dict) -> str:
+def _stamp(message: dict) -> str | None:
     created = (message.get("time") or {}).get("created")
     if created is None:
-        return f"### {role}"
-    stamp = datetime.datetime.fromtimestamp(created / 1000).strftime("%Y-%m-%d %H:%M")
-    return f"### {role} ({stamp})"
+        return None
+    return datetime.datetime.fromtimestamp(created / 1000).strftime("%Y-%m-%d %H:%M")
+
+
+def _heading(role: str, stamp: str | None) -> str:
+    return f"### {role}" if stamp is None else f"### {role} ({stamp})"
+
+
+def _approx(tokens: int) -> str:
+    return f"~{round(tokens / 1000)}k" if tokens >= 1000 else f"~{tokens}"
+
+
+def _cap_note(
+    dropped: list[_Block], kept: list[_Block], max_total_chars: int
+) -> str | None:
+    parts = []
+    if dropped:
+        users = sum(1 for b in dropped if b.role.startswith("User"))
+        details = [
+            f"{users} user, {len(dropped) - users} agent",
+            f"{_approx(sum(len(b.rendered) for b in dropped) // 4)} tokens",
+        ]
+        stamps = [b.stamp for b in dropped if b.stamp]
+        if stamps:
+            first, last = stamps[0], stamps[-1]
+            details.append(first if first == last else f"{first} to {last}")
+        what = (
+            "the earliest message"
+            if len(dropped) == 1
+            else f"the earliest {len(dropped)} messages"
+        )
+        parts.append(f"left out {what} ({'; '.join(details)})")
+    shortened = [b for b in kept if b.cut]
+    if shortened:
+        noun = "message" if len(shortened) == 1 else "messages"
+        parts.append(
+            f"shortened {len(shortened)} {noun} over {MAX_MESSAGE_CHARS:,} characters"
+            f" (cutting {_approx(sum(b.cut for b in shortened) // 4)} tokens)"
+        )
+    if not parts:
+        return None
+    lead = f"Capped at {_approx(max_total_chars // 4)} tokens" if dropped else "Capped"
+    return f"{lead}: {', and '.join(parts)}."
 
 
 def build_transcript(
     messages: list[dict], session_id: str, max_total_chars: int = MAX_TOTAL_CHARS
 ) -> Transcript:
-    blocks = [
-        f"{_heading(role, m)}\n\n{wrap_long_lines(truncate(clean_text(text)))}\n\n"
-        for m in messages
-        for role, text in message_blocks(m)
-    ]
+    blocks = []
+    for m in messages:
+        stamp = _stamp(m)
+        for role, text in message_blocks(m):
+            clean = clean_text(text)
+            shown = wrap_long_lines(truncate(clean))
+            blocks.append(
+                _Block(
+                    role,
+                    stamp,
+                    f"{_heading(role, stamp)}\n\n{shown}\n\n",
+                    max(0, len(clean) - MAX_MESSAGE_CHARS),
+                )
+            )
     total = 0
     start = len(blocks)
-    while start > 0 and total + len(blocks[start - 1]) <= max_total_chars:
+    while start > 0 and total + len(blocks[start - 1].rendered) <= max_total_chars:
         start -= 1
-        total += len(blocks[start])
-    kept, dropped = len(blocks) - start, start
+        total += len(blocks[start].rendered)
+    note = _cap_note(blocks[:start], blocks[start:], max_total_chars)
 
     header = [f"# Recalled conversation: {session_id}", HEADER_INTRO, HEADER_WARNING]
-    if dropped:
-        header.append(
-            f"> {dropped} earlier messages omitted to stay under the ~150k-token cap."
-        )
+    if note:
+        header.append(f"> {note}")
     body = (
         "\n\n".join(header)
         + "\n\n"
-        + "".join(blocks[start:])
+        + "".join(b.rendered for b in blocks[start:])
         + CLOSING_REMINDER
         + "\n\n"
     )
     code = hashlib.sha256(body.encode("utf-8")).hexdigest()[:8]
-    return Transcript(f"{body}END OF RECALL {code}\n", kept, dropped)
+    return Transcript(f"{body}END OF RECALL {code}\n", len(blocks) - start, start, note)
 
 
 class RecallError(Exception):
@@ -276,6 +332,7 @@ def _recall(args: list[str], api: Callable[[str], dict]) -> dict:
         "path": path,
         "messages": transcript.kept,
         "dropped": transcript.dropped,
+        "capped": transcript.capped,
         "approx_tokens": len(transcript.markdown) // 4,
         "lines": transcript.markdown.count("\n"),
     }

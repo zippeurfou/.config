@@ -110,10 +110,25 @@ better than the summary alone.
 - Text hygiene: decode `opencode api` output with `errors="replace"`, and
   before truncating each block replace lone surrogates and drop control
   characters other than newline and tab, so the file always encodes as UTF-8.
-- Caps (approved defaults): a single message over 20,000 chars is truncated
-  with a marker; past ~150k tokens (~600,000 chars) in total, keep the most
-  recent messages and note how many earlier ones were dropped; wrap lines at
-  1,500 chars, below the read tool's 2,000-char cut.
+- Caps: a single message over 20,000 chars is truncated with a marker; past
+  ~300k tokens (~1,200,000 chars) in total, keep the most recent messages;
+  wrap lines at 1,500 chars, below the read tool's 2,000-char cut. (The total
+  was ~150k tokens at first; see Changes.)
+- Cap note: when anything is cut, one sentence says what, for example
+  `Capped at ~150k tokens: left out the earliest 63 messages (14 user, 49
+  agent; ~22k tokens; 2026-11-11 09:00 to 2026-11-11 21:30).` (counts from a
+  real 2,612-message session at the original cap; times illustrative).
+  - The time part is the span of the dropped messages, not "everything
+    before" the first kept one, because blocks share minute stamps.
+  - When kept messages over 20,000 characters were shortened, it adds
+    `shortened N messages over 20,000 characters (cutting ~Xk tokens)`; with
+    nothing dropped it starts with a bare `Capped:`. Dropped messages are
+    never also counted as shortened.
+  - Token figures are chars ÷ 4 of the transcript as rendered. Every `~`
+    follows a space, so renderers that treat single tildes as strikethrough
+    cannot pair them.
+  - It goes in the transcript header (inside the hashed content) and in the
+    JSON summary.
 - Output file: `<OpenCode tmp dir>/recall/<session-id>.md`, outside any repo.
   OpenCode's tmp dir (`opencode debug paths tmp`, i.e. `$TMPDIR/opencode`) is
   pre-approved for reads regardless of agent permission rules. `build` and
@@ -121,7 +136,8 @@ better than the summary alone.
   the global `external_directory: ask` elsewhere. (Changed from
   `$TMPDIR/opencode_recall` during planning.)
 - Stdout: a JSON summary with status, session, path, message count, dropped
-  count, approximate tokens, and line count.
+  count, `capped` (the cap note, or null when nothing was cut), approximate
+  tokens, and line count.
 
 ### `opencode/command/recall.md`
 
@@ -139,9 +155,10 @@ better than the summary alone.
   at a time, continuing at exactly the offset each
   `Continue reading with offset: N` notice gives (no computed offsets, no
   parallel reads), and stop only when a read call ends without a
-  continuation notice, its last line being `END OF RECALL`. Reply with one
-  line of counts that quotes the end code, plus up to 5 bullets on what the
-  transcript adds beyond the summary, then stop. The quoted code shows the
+  continuation notice, its last line being `END OF RECALL`. Reply with the
+  `capped` sentence first, in bold and word for word, when it is set; then
+  one line of counts that quotes the end code, plus up to 5 bullets on what
+  the transcript adds beyond the summary, then stop. The quoted code shows the
   agent reached the end of the file.
 - Lives in the legacy `command/` directory with the other 14 commands (V2
   still discovers it; moving them all to `commands/` is a separate tidy-up).
@@ -149,15 +166,33 @@ better than the summary alone.
 ### Tests
 
 - pytest via uv on the pure logic: type and part filtering, the compaction
-  cut, per-message truncation, the total cap (keeps the most recent), line
-  wrapping, and the empty and no-compaction cases. The `opencode api` call
-  stays a thin wrapper.
+  cut, per-message truncation, the total cap (keeps the most recent), the cap
+  note, line wrapping, and the empty and no-compaction cases. The
+  `opencode api` call stays a thin wrapper.
 
 ## Left to the builder
 
 - Exact markdown layout and marker wording.
 - Which part of a truncated message to keep (head, or head plus tail).
 - Test file location.
+
+## Changes
+
+- 2026-11-14, total cap raised from ~150k to ~300k tokens, plus the cap note.
+  At ~150k, a 2,612-message work session lost its oldest 13% to the cap,
+  including the user's first 14 messages, the opening ask among them, with a
+  `, 63 earlier omitted` suffix in the reply to show it. At ~300k that
+  session fits whole. Approaches: have the command build the callout from
+  `dropped` (cannot say how much, from when, or whose), or have the script
+  write the sentence (picked: tested, and it reads the same every run).
+  Trade-offs: the transcript lands on top of the current context, so late in
+  a session a large recall can cross the ~850k auto-compaction point (the
+  command's description already says to run it right after a compaction);
+  if that happens mid-read, the end code can still match while early pages
+  are gone. A full 300k recall takes about 24 read calls and costs more than
+  its label, since the read tool numbers every line and chars ÷ 4
+  undercounts code. V2 compaction does not prune tool output between
+  compactions (only V1 did), so a recall stays in context until the next one.
 
 ## Out of scope / follow-ups
 

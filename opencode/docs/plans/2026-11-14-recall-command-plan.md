@@ -10,6 +10,8 @@
 
 **Spec:** `opencode/docs/plans/2026-11-14-recall-command-design.md`
 
+**After execution:** the total cap is now ~300k tokens and the reply opens with a cap note when anything was cut. Everything below predates that change; the spec (see its Changes section) and the code are current.
+
 ## Global Constraints
 
 - The git repo root is `~/.config` (a PUBLIC repo, per `.gitignore:64`). Every path below is relative to it; run every command from `~/.config`.
