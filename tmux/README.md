@@ -26,8 +26,9 @@ The principles behind every decision below:
 ## Setup (fresh machine)
 Configs load from `~/.config/tmux/` (XDG) automatically — no `~/.tmux.conf` needed.
 
-1. **Prerequisites** (Homebrew): `brew install tmux fzf zoxide bash jq coreutils` + a **Nerd Font**
-   (for the status-bar glyphs). Optional extra widgets: `brew install gawk gnu-sed`.
+1. **Prerequisites** (Homebrew): `brew install tmux fzf zoxide bash jq coreutils` + **Hack Nerd Font Mono**
+   (`brew install --cask font-hack-nerd-font`; the iTerm2 profile draws the status-bar glyphs with it).
+   Optional extra widgets: `brew install gawk gnu-sed`.
 2. **Plugin manager (TPM):**
    ```sh
    git clone https://github.com/tmux-plugins/tpm ~/.config/tmux/plugins/tpm
@@ -270,7 +271,10 @@ The profile also sets **Left Option = Esc+** so nvim's `<M-…>` maps (e.g. `M-d
 through tmux (Right Option stays Normal, for accents). Paired with `extended-keys on` in tmux.
 
 ## Troubleshooting
-- **Glyphs show as boxes** → set a Nerd Font in iTerm2 (Settings ▸ Profiles ▸ Text).
+- **Glyphs show as boxes** → the CMD-layer profile sets its own fonts in `iterm2-cmd-layer.json`
+  (Monaco 12 for ASCII, `HackNFM-Regular 13` for every other character, glyphs and accented letters
+  included). Check Hack Nerd Font Mono is installed, and
+  change fonts in that file, not in iTerm2 Settings: it's a dynamic profile, so the file wins on reload.
 - **Cmd shortcuts do nothing** → activate the “tmux (CMD layer)” profile, then reopen iTerm2.
 - **`Cmd+1-9` switches iTerm tabs, not tmux windows** → use `Ctrl+1-9` (by design — `Cmd+num` is iTerm's).
 - **floax `C-M-…` resize keys** → use the `prefix P` menu (those are Ctrl+Meta combos; the menu is the reliable path).

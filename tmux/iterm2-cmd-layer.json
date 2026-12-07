@@ -4,6 +4,9 @@
       "Name": "tmux (CMD layer)",
       "Guid": "tmux-cmd-layer",
       "Option Key Sends": 2,
+      "Normal Font": "Monaco 12",
+      "Use Non-ASCII Font": true,
+      "Non Ascii Font": "HackNFM-Regular 13",
       "Keyboard Map": {
         "0x74-0x100000": { "Version": 1, "Action": 11, "Text": "0x02 0x63", "Label": "Cmd+T  new window" },
         "0x77-0x100000": { "Version": 1, "Action": 11, "Text": "0x02 0x71", "Label": "Cmd+W  kill pane" },
