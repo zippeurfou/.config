@@ -19,6 +19,7 @@ He repeatedly says "don't do it yet", "tell me what you would do first and I wil
 But the confirmation gate is on the plan, not on every step: once a direction is approved, he wants the agent to execute autonomously and not stop to ask for permission.
 "Do not stop until it works. Do not ask for confirmation, just keep going" is one of his most repeated instructions.
 He holds autonomy and control in tension on purpose: full autonomy within an approved plan, but tight control at irreversible boundaries (commits, pushes, anything sent or posted externally), where he wants to review first.
+Filing tickets is one of those boundaries: the agent proposes follow-ups (what, why, how big) and he decides which ones get filed; he does not want an agent creating tickets on its own, because they pile up as noise.
 
 ### Be direct and disagree with me
 
@@ -121,6 +122,7 @@ For experimental or solely-owned code he generally does not want backward compat
 He dislikes scattered defensive try/except that silently swallows problems; failing gracefully and visibly is better.
 A failure should produce a clean message and a non-zero exit, never a raw traceback, which he treats as a bug.
 He wants comprehensive logging so that when something fails it is easy to understand why.
+For pipelines and production jobs he prefers a loud failure that a human has to look at over self-healing or auto-recovery: a job that stops and alerts cannot hide a silent error, while one that quietly retries, skips or patches over a missing input can ship bad data nobody notices (eg. he chose a bounded gate hold that then fails and alerts, plus a manual recovery step, over making the nightly recover by itself).
 
 ## Tooling and environment
 
