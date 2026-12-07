@@ -118,11 +118,18 @@ return {
 	},
 	{
 		"LiadOz/nvim-dap-repl-highlights",
+		-- :TSUpdate skips parsers built from a local path, so rebuild dap_repl whenever
+		-- this plugin (and the grammar it ships) updates.
+		build = ":TSInstall! dap_repl",
 		config = function()
+			-- setup() registers the dap_repl parser with nvim-treesitter main; then install it
+			-- (async, and a no-op once installed).
 			require("nvim-dap-repl-highlights").setup()
+			require("nvim-treesitter").install({ "dap_repl" })
 		end,
 		dependencies = {
 			{ "mfussenegger/nvim-dap" },
+			{ "nvim-treesitter/nvim-treesitter" },
 		},
 	},
 	-- cmp-dap removed - using blink.cmp's built-in DAP support instead

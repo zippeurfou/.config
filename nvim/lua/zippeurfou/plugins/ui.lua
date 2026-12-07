@@ -131,19 +131,15 @@ return {
 		end,
 	},
 	{
+		-- v3 (ibl). v2's current-context needed nvim-treesitter master's ts_utils and
+		-- locals, which nvim-treesitter main no longer ships; v3's scope uses Neovim's API.
 		"lukas-reineke/indent-blankline.nvim",
-		tag = "v2.20.8",
-		config = function()
-			-- vim.g.indent_blankline_use_treesitter_scope = true
-			require("indent_blankline").setup({
-				show_current_context = true,
-				show_current_context_start = true,
-				char = "┊",
-				show_trailing_blankline_indent = false,
-				-- space_char_blankline = " ",
-				use_treesitter = false,
-			})
-		end,
+		main = "ibl",
+		opts = {
+			indent = { char = "┊" },
+			-- v2 show_current_context + show_current_context_start
+			scope = { enabled = true, show_start = true, show_end = false },
+		},
 	},
 	{
 		"jbyuki/nabla.nvim",

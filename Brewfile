@@ -99,6 +99,8 @@ brew "mercurial"
 brew "ncdu"
 # Incremental parsing library
 brew "tree-sitter"
+# Parser generator tool (nvim-treesitter main builds parsers with it)
+brew "tree-sitter-cli"
 # Ambitious Vim-fork focused on extensibility and agility
 brew "neovim"
 # Manage multiple Node.js versions

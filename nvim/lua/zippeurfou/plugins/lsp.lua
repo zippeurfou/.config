@@ -531,7 +531,6 @@ return {
 	},
 
 	-- optional plugins
-	{ "nvim-treesitter/playground" },
 	{
 		"benomahony/uv.nvim",
 		config = function()
