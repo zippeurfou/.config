@@ -1,0 +1,32 @@
+[
+  {
+    "namespace": "zenSetup",
+    "description": "Zen setup tool: compare a plan with the live Zen state and apply the ticked changes.",
+    "functions": [
+      {
+        "name": "inspect",
+        "type": "function",
+        "description": "Lists the pending changes per step. Changes nothing. Resolves to { env, steps } or { error }.",
+        "async": true,
+        "parameters": [{ "name": "planJson", "type": "string" }]
+      },
+      {
+        "name": "apply",
+        "type": "function",
+        "description": "Applies the pending changes whose keys are given, step by step. Resolves to { at, results } or { error }.",
+        "async": true,
+        "parameters": [
+          { "name": "planJson", "type": "string" },
+          { "name": "keys", "type": "array", "items": { "type": "string" } }
+        ]
+      },
+      {
+        "name": "lastRun",
+        "type": "function",
+        "description": "Resolves to the result of the last apply since the add-on was loaded, or null.",
+        "async": true,
+        "parameters": []
+      }
+    ]
+  }
+]

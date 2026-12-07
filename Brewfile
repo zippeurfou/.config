@@ -200,6 +200,8 @@ cask "r-app"
 cask "rstudio"
 # Open-source version of the X.Org X Window System
 cask "xquartz"
+# Gecko based web browser
+cask "zen"
 cargo "stu"
 uv "arxiv-mcp-server"
 uv "gdp-cli"

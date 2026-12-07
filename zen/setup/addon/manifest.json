@@ -1,0 +1,26 @@
+{
+  "manifest_version": 2,
+  "name": "Zen Setup (temporary)",
+  "version": "0.1.0",
+  "description": "Previews and applies a setup plan (spaces, containers, essentials, pins, shortcuts, search engines) through Zen's own APIs. Load from about:debugging, remove when done.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "zen-setup@local"
+    }
+  },
+  "browser_action": {
+    "default_title": "Zen Setup",
+    "default_popup": "popup/popup.html",
+    "default_area": "navbar"
+  },
+  "experiment_apis": {
+    "zenSetup": {
+      "schema": "experiment/schema.json",
+      "parent": {
+        "scopes": ["addon_parent"],
+        "paths": [["zenSetup"]],
+        "script": "experiment/api.js"
+      }
+    }
+  }
+}

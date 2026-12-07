@@ -91,3 +91,8 @@ nvim/LSP_ANALYSIS.md
 nvim/keymaps.txt
 nvim/session-*.md
 nvim/*.png
+
+# Zen: private setup data (repo is PUBLIC)
+zen/setup/plan.json
+zen/setup/addon/plan.json
+zen/setup/extras/vimium-settings.json

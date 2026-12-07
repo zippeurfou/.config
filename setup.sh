@@ -233,6 +233,60 @@ else
     fi
 fi
 
+# Setup Zen: user.js symlink and the zen-space-scope and zen-share-picker add-ons.
+# Zen must have been opened once (so its profile exists) and be closed:
+# the installer refuses to touch a running profile.
+print_step "Setting up Zen..."
+ZEN_DIR="$HOME/Library/Application Support/zen"
+ZEN_USERJS_SRC="$HOME/.config/zen/user.js"
+ZSS_DIR="$HOME/Projects/zen-space-scope"
+ZSP_DIR="$HOME/Projects/zen-share-picker"
+if [[ ! -f "$ZEN_DIR/installs.ini" ]]; then
+    print_warning "No Zen profile yet. Open Zen once, quit it, then re-run this script."
+elif [[ $(grep -c '^Default=' "$ZEN_DIR/installs.ini") -ne 1 ]]; then
+    print_warning "Several Zen installs found, skipping. Link user.js and run the installer with --profile by hand."
+else
+    ZEN_PROFILE_REL=$(grep -m1 '^Default=' "$ZEN_DIR/installs.ini" | cut -d= -f2-)
+    if [[ "$ZEN_PROFILE_REL" == /* ]]; then
+        ZEN_PROFILE="$ZEN_PROFILE_REL"
+    else
+        ZEN_PROFILE="$ZEN_DIR/$ZEN_PROFILE_REL"
+    fi
+    ZEN_USERJS_LINK="$ZEN_PROFILE/user.js"
+    if [[ -L "$ZEN_USERJS_LINK" ]]; then
+        rm "$ZEN_USERJS_LINK"
+        ln -sf "$ZEN_USERJS_SRC" "$ZEN_USERJS_LINK"
+        print_success "Updated Zen user.js symlink"
+    elif [[ ! -e "$ZEN_USERJS_LINK" ]]; then
+        ln -sf "$ZEN_USERJS_SRC" "$ZEN_USERJS_LINK"
+        print_success "Created Zen user.js symlink"
+    else
+        print_warning "Zen user.js exists but is not a symlink. Backing up and creating symlink..."
+        mv "$ZEN_USERJS_LINK" "$ZEN_USERJS_LINK.backup.$(date +%Y%m%d_%H%M%S)"
+        ln -sf "$ZEN_USERJS_SRC" "$ZEN_USERJS_LINK"
+        print_success "Backed up old user.js and created symlink"
+    fi
+    for ADDON_DIR in "$ZSS_DIR" "$ZSP_DIR"; do
+        ADDON=$(basename "$ADDON_DIR")
+        if [[ ! -d "$ADDON_DIR" ]]; then
+            GIT_TERMINAL_PROMPT=0 git clone "https://github.com/zippeurfou/$ADDON.git" "$ADDON_DIR" \
+                || print_warning "Could not clone $ADDON"
+        fi
+        if [[ -f "$ADDON_DIR/scripts/install.py" ]]; then
+            # zen-share-picker: let Zen list windows itself (turns Apple's picker off in Zen).
+            EXTRA_FLAGS=()
+            if [[ "$ADDON" == "zen-share-picker" ]]; then
+                EXTRA_FLAGS=(--list-windows)
+            fi
+            if uv run "$ADDON_DIR/scripts/install.py" --profile "$ZEN_PROFILE" --latest ${EXTRA_FLAGS[@]+"${EXTRA_FLAGS[@]}"}; then
+                print_success "Installed $ADDON"
+            else
+                print_warning "$ADDON not installed (Zen still running, or no release yet). Quit Zen and re-run."
+            fi
+        fi
+    done
+fi
+
 echo ""
 echo -e "${GREEN}"
 echo "╔═══════════════════════════════════════╗"
@@ -246,6 +300,8 @@ echo "  2. Open Neovim and let plugins install: nvim"
 echo "  3. Configure Ghostty as your default terminal"
 echo "  4. Add your secrets to ~/.config/zsh/.zprivate"
 echo "  5. Activate the iTerm2 CMD layer: Settings > Profiles > 'tmux (CMD layer)' > Other Actions > Set as Default, then reopen iTerm2"
+echo "  6. Zen: restore the private files (zen/setup/plan.json, addon/plan.json, extras/vimium-settings.json), then load ~/.config/zen/setup/addon/manifest.json in about:debugging, Preview, then Apply"
+echo "  7. Zen: install Vimium (restore extras/vimium-settings.json) and uBlock Origin from addons.mozilla.org"
 echo ""
 print_warning "You may need to log out and back in for all changes to take effect."
 echo ""

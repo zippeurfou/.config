@@ -1,0 +1,157 @@
+{
+  "schema_version": 1,
+  "_notes": [
+    "Example with fake values. Copy to plan.json, edit, then run build_plan.py.",
+    "You write: arc, spaces[].name, spaces[].container, spaces[].arc, remove_essentials, shortcuts, delete_containers.",
+    "build_plan.py overwrites from Arc: spaces[].essentials, spaces[].pins, search_engines. Leave out spaces[].arc to keep a space's lists as you wrote them.",
+    "Titles you edit survive a re-seed. shortcuts.set rows use Firefox modifier names (accel is Cmd on macOS, control is Ctrl) and an upper-case key, or \"clear\": true to remove a shortcut.",
+    "remove_essentials rows match one essential each: its container and its pinned URL, character for character. \"builtin\": true limits the container name to Firefox's own containers. delete_containers only ever deletes those.",
+    "Spaces and containers are named, never numbered. container null means no container. The add-on looks the names up in Zen when it runs."
+  ],
+  "arc": {
+    "sidebar": "~/Library/Application Support/Arc/StorableSidebar.json",
+    "web_data": "~/Library/Application Support/Arc/User Data/Default/Web Data",
+    "search_alias_prefix": "@",
+    "search_alias_skip": [
+      "@bookmarks",
+      "@history"
+    ]
+  },
+  "spaces": [
+    {
+      "name": "Work",
+      "container": null,
+      "arc": {
+        "space": "Work",
+        "profile": "Default",
+        "pins": "loose"
+      },
+      "essentials": [
+        {
+          "title": "Mail",
+          "url": "https://mail.example.com/inbox"
+        },
+        {
+          "title": "Calendar",
+          "url": "https://calendar.example.com/"
+        }
+      ],
+      "pins": [
+        {
+          "title": "Team board",
+          "url": "https://board.example.com/projects/1"
+        }
+      ]
+    },
+    {
+      "name": "Home",
+      "container": "Home",
+      "arc": {
+        "space": "Home",
+        "profile": "Profile 1",
+        "pins": "all"
+      },
+      "essentials": [
+        {
+          "title": "Mail",
+          "url": "https://mail.example.org/inbox"
+        }
+      ],
+      "pins": [
+        {
+          "title": "Long read",
+          "url": "https://blog.example.org/posts/long-read"
+        }
+      ]
+    }
+  ],
+  "remove_essentials": [
+    {
+      "container": null,
+      "url": "https://chat.example.net/"
+    },
+    {
+      "container": "Work",
+      "builtin": true,
+      "url": "https://news.example.net/front?edition=en"
+    }
+  ],
+  "shortcuts": {
+    "reset_all": true,
+    "set_title": "Shortcuts without Opt",
+    "set": [
+      {
+        "id": "zen-split-view-vertical",
+        "label": "Split view, side by side",
+        "modifiers": "accel,control",
+        "key": "V"
+      },
+      {
+        "id": "zen-split-view-horizontal",
+        "label": "Split view, stacked",
+        "modifiers": "accel,control",
+        "key": "S"
+      },
+      {
+        "id": "zen-split-view-grid",
+        "label": "Split view, grid",
+        "modifiers": "accel,control",
+        "key": "G"
+      },
+      {
+        "id": "zen-split-view-unsplit",
+        "label": "Unsplit",
+        "modifiers": "accel,control",
+        "key": "U"
+      },
+      {
+        "id": "zen-library-toggle",
+        "label": "Toggle the library",
+        "modifiers": "accel,control",
+        "key": "L"
+      },
+      {
+        "id": "zen-copy-url-markdown",
+        "label": "Copy URL as Markdown",
+        "modifiers": "accel,control",
+        "key": "C"
+      },
+      {
+        "id": "zen-workspace-forward",
+        "label": "Next space",
+        "clear": true
+      },
+      {
+        "id": "zen-workspace-backward",
+        "label": "Previous space",
+        "clear": true
+      },
+      {
+        "id": "zen-compact-mode-show-sidebar",
+        "label": "Show sidebar in compact mode",
+        "clear": true
+      }
+    ]
+  },
+  "search_engines": [
+    {
+      "name": "Example Docs",
+      "alias": "@docs",
+      "url": "https://docs.example.com/search?q={searchTerms}"
+    },
+    {
+      "name": "Example Maps",
+      "alias": "@map",
+      "url": "https://maps.example.com/search/{searchTerms}"
+    }
+  ],
+  "delete_containers": [
+    "Banking",
+    "Shopping"
+  ],
+  "seeded": {
+    "at": "2026-01-01T00:00:00+00:00",
+    "by": "build_plan.py",
+    "keys": "spaces[].essentials, spaces[].pins, search_engines"
+  }
+}

@@ -1,0 +1,6 @@
+# The plan holds personal URLs and names. Only plan.example.json is published.
+/plan.json
+/addon/plan.json
+# Holds internal IP addresses.
+/extras/vimium-settings.json
+*.tmp
