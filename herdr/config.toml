@@ -1,3 +1,4 @@
+onboarding = false
 # ~/.config/herdr/config.toml — herdr 0.7.1
 # Rebuilds the feel of ~/.config/tmux: prefix = Ctrl+b, nvim-style window verbs,
 # session=workspace / window=tab / pane=pane, tokyo-night, compact, persistent.
