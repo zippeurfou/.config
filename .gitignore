@@ -20,6 +20,8 @@ gws/
 homebrew/
 rclone/
 twg/
+1Password/
+colab-cli/
 
 # macOS
 .DS_Store
@@ -43,6 +45,9 @@ herdr/session.json
 herdr/session-history.json
 herdr/*.log
 herdr/plugins/github/
+herdr/session-snapshots/
+herdr/.plugins.lock
+herdr/*.sock*
 
 # opencode — tool-managed / machine-specific (reinstallable, or external symlinks).
 # No trailing slash on the symlink entries: a trailing slash only matches a real directory.
@@ -51,6 +56,7 @@ opencode/skill/gws-*
 opencode/skill/twg
 opencode/skill/twg-*
 opencode/skill/skyhop
+opencode/skill/gh-stack
 opencode/pocock/
 opencode/vendor-skills/
 
@@ -77,6 +83,7 @@ opencode/skill/using-ghdevmcp/
 opencode/docs/plans/2026-06-27-redash-skill-design.md
 opencode/docs/plans/2026-07-09-opencode-config-hygiene-design.md
 opencode/docs/plans/2026-07-09-opencode-config-hygiene-plan.md
+opencode/mcp/certs/
 
 # nvim — scratch notes, sessions, screenshots (not tracked)
 nvim/COMPLETION_TOGGLE.md
