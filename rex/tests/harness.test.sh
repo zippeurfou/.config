@@ -68,6 +68,18 @@ here_of() {   # here_of <session> <block>
   printf '%s\n' "$got"
 }
 
+# The server counts some reads as a visit to the session in its focus history
+# (rx session inspect, rx block call, session.view, session.list_blocks), which
+# Cmd+Left steps back through. session.attach records nothing, so checks of that
+# history read with it, and move with focus_block, which records the move.
+quiet_first_pane() {   # quiet_first_pane <session>
+  rx api call session.attach "$(jq -nc --arg s "$1" '{session_id: $s}')" |
+    jq -r '[.view.windows[0].layers[] | select(.kind == "tiled")][0].blocks[0].block_id'
+}
+focus_on() { rx api call session.focus_block "$(jq -nc --arg s "$1" --arg b "$2" '{session_id: $s, block_id: $b}')" >/dev/null; }
+# The pane one step back in the focus history, from its newest place.
+one_back() { rx api call focus_history.reverse '{}' | jq -r '.block_id // "nowhere"'; }
+
 # --- tests: each names the break it catches -------------------------------------
 
 # Break: the guard trusts whatever server the CLI reached (a REX_SERVER leaking in
@@ -273,6 +285,24 @@ t13_login_shells_in_panes_leave_your_zsh_alone() {
     "$(ls "$RT/zdot/.zsh_history" 2>&1)"
   expect_eq "and ~/.zsh_history is untouched (mtime, size)" "$hist" "$(stat -f '%m %z' "$HOME/.zsh_history" 2>&1)"
   rm -rf "$fake"
+}
+
+# Break: util.here or util.is_scratch reads a session in a way the server counts
+# as a visit there, so asking where a pane is (history, the agent jump, the
+# pickers) adds places to the focus history that Cmd+Left steps back through.
+t14_util_reads_leave_the_focus_history_alone() {
+  start_server
+  local a b c a1 b1 c1 expr got
+  a=$(new_session a); b=$(new_session b); c=$(new_session c)
+  a1=$(quiet_first_pane "$a"); b1=$(quiet_first_pane "$b"); c1=$(quiet_first_pane "$c")
+  for expr in 'here({ session_id = rex.args.s, block_id = rex.args.b })' 'is_scratch(rex.args.s, rex.args.b)'; do
+    focus_on "$a" "$a1"
+    focus_on "$b" "$b1"   # the newest places: a1, then b1
+    util_eval "$b" "$expr" s="$c" b="$c1" >/dev/null
+    got=$(one_back)       # a1, unless reading c put c1 on top
+    case $got in "$a1") got=a1 ;; "$b1") got=b1 ;; "$c1") got=c1 ;; esac
+    expect_eq "util.${expr%%(*} on another session's pane records no visit there" a1 "$got"
+  done
 }
 
 run_tests

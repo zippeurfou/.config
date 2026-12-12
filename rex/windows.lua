@@ -1,5 +1,6 @@
 -- Named tab, rename tab and session, split in the current dir, session here.
 local util = require("util")
+local history = require("history")
 local M = {}
 
 local SHELL = "com.superlogical.terminal.shell"
@@ -51,6 +52,7 @@ rex.action{
     local dir = util.block_cwd(ctx.session_id, ctx.block_id)
     local name = ask(args, "New window name: ")
     if not name then return end
+    history.record(ctx)
     local out, err = rex.session.new_window{ window_label = name, layout = shell_in(dir) }
     if not out then error("new_tab_named: " .. tostring(err), 0) end
     return { window_id = out.window_id, block_id = out.block_ids[1] }
@@ -110,6 +112,7 @@ rex.action{
   title = "Session from Current Folder",
   run = function(ctx)
     local dir = util.block_cwd(ctx.session_id, ctx.block_id)
+    history.record(ctx)
     -- The folder's own name: unlike projects, session-here.sh never read the aliases.
     local session_id = M.create_session(util.session_name_for(dir), dir)
     util.queue_select(session_id)

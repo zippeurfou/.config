@@ -62,14 +62,20 @@ function util.message(text)
   error(text, 0)
 end
 
--- A block as session.list_blocks shows it (label, window_id), or nil. Calls about
--- another session's blocks fail until that session is attached.
+-- A block in one of the session's tabs (label, window_id), or nil. Read from the
+-- view session.attach returns, which records nothing: session.view and
+-- session.list_blocks count as a visit to the session in the server's focus
+-- history, which Cmd+Left steps back through. Attaching also lets later calls
+-- reach another session's blocks.
 local function block_info(session_id, block_id)
   if not session_id or not block_id then return nil end
-  rex.call("session.attach", { session_id = session_id })
-  local list = rex.session.list_blocks{ session_id = session_id }
-  for _, b in ipairs((list and list.blocks) or {}) do
-    if b.block_id == block_id then return b end
+  local out = rex.call("session.attach", { session_id = session_id })
+  for _, w in ipairs((out and out.view and out.view.windows) or {}) do
+    for _, l in ipairs(w.layers or {}) do
+      for _, b in ipairs(l.blocks or {}) do
+        if b.block_id == block_id then return { label = b.label, window_id = w.window_id } end
+      end
+    end
   end
   return nil
 end
