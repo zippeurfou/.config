@@ -51,4 +51,25 @@ eq("session_name_for, no alias", "uv_nvim", util.session_name_for("/x/uv.nvim", 
 eq("session_name_for, alias", "uv", util.session_name_for("/x/uv.nvim", { ["uv.nvim"] = "uv" }))
 eq("session_name_for sanitizes the alias too", "my_proj", util.session_name_for("/x/foo", { foo = "my.proj" }))
 
+-- The server trims labels: a blank name must never reach create_session, which
+-- refuses it.
+eq("sanitize blank", "session", util.sanitize_session_name("   "))
+eq("sanitize trims", "uv_nvim", util.sanitize_session_name("  uv.nvim  "))
+eq("sanitize a dot then a space", "session", util.sanitize_session_name(". "))
+eq("a blank alias falls back to the folder name", "foo", util.session_name_for("/p/foo", { foo = "   " }))
+eq("a blank folder name", "session", util.session_name_for("/p/   ", {}))
+
+-- The Cmd+O picker's previous session: the newest remembered one besides yours,
+-- among those still alive.
+local alive = { ["s:a"] = true, ["s:b"] = true, ["s:c"] = true }
+eq("previous: none remembered", nil, util.previous_session("s:a", alive))
+util.remember_session("s:a")
+util.remember_session("s:b")
+util.remember_session("s:c")
+eq("previous: the newest besides yours", "s:b", util.previous_session("s:c", alive))
+eq("previous: a killed one is skipped", "s:a", util.previous_session("s:c", { ["s:a"] = true, ["s:c"] = true }))
+util.remember_session("s:a")
+eq("previous: a revisit moves it to the front", "s:c", util.previous_session("s:a", alive))
+eq("previous: from a session never remembered", "s:a", util.previous_session("s:x", alive))
+
 return { passed = passed, failed = failed }

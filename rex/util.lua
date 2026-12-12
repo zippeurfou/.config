@@ -12,9 +12,12 @@ util.MSG = {
   agents_off_in_scratch = "agents: off in scratch",
 }
 
--- tmux forbade . and : in session names; keep the names it made.
+local function trim(s) return (s:match("^%s*(.-)%s*$")) end
+
+-- tmux forbade . and : in session names; keep the names it made. Trimmed first,
+-- as the server stores labels, so a blank name becomes session.
 function util.sanitize_session_name(name)
-  local s = (name or ""):gsub("^%.+", ""):gsub("[.:]", "_")
+  local s = trim(name or ""):gsub("^%.+", ""):gsub("[.:]", "_")
   if s == "" then return "session" end
   return s
 end
@@ -44,12 +47,38 @@ function util.read_aliases(path)
   return aliases
 end
 
--- A folder's session name: its alias, else its name, then sanitized.
+-- A folder's session name: its alias, else its name (a blank alias too), then
+-- sanitized.
 function util.session_name_for(dir, aliases)
   local base = util.basename(dir)
   local name = aliases and aliases[base]
+  name = name and trim(name)
   if name == nil or name == "" then name = base end
   return util.sanitize_session_name(name)
+end
+
+-- Sessions you were in, newest first. Memory only: a reload starts it over. The
+-- server's focus history knows more, but its one reader, focus_history.reverse,
+-- moves focus and records where it lands.
+local recent = {}
+local MAX_RECENT = 64
+
+function util.remember_session(session_id)
+  if not session_id then return end
+  for i = #recent, 1, -1 do
+    if recent[i] == session_id then table.remove(recent, i) end
+  end
+  table.insert(recent, 1, session_id)
+  recent[MAX_RECENT + 1] = nil
+end
+
+-- The session you were in before CURRENT, of those ALIVE (a set of ids); nil
+-- when none is remembered.
+function util.previous_session(current, alive)
+  for _, id in ipairs(recent) do
+    if id ~= current and alive[id] then return id end
+  end
+  return nil
 end
 
 -- Shows text the way tmux's display-message did. Rex has no call for a passing
@@ -86,8 +115,10 @@ function util.is_scratch(session_id, block_id)
 end
 
 -- Where an action was run: its session, tab (Rex window), pane, and whether that
--- pane is the scratch shell.
+-- pane is the scratch shell. Remembers the session as yours: every move by an
+-- action asks this first.
 function util.here(ctx)
+  util.remember_session(ctx.session_id)
   local b = block_info(ctx.session_id, ctx.block_id)
   return {
     session_id = ctx.session_id,
@@ -108,10 +139,11 @@ function util.block_cwd(session_id, block_id)
   return nil
 end
 
--- Asks the app to show a session, and a tab in it. False when there is no client
--- to ask (a rex do script). An action run with rex do queues fine: rex do then
--- reports that nothing took the request.
+-- Asks the app to show a session, and a tab in it, and remembers the session as
+-- yours. False when there is no client to ask (a rex do script). An action run
+-- with rex do queues fine: rex do then reports that nothing took the request.
 function util.queue_select(session_id, window_id)
+  util.remember_session(session_id)
   local ok, err = pcall(rex.client.queue, "session.select", { session_id = session_id, window_id = window_id })
   if ok then return true end
   if tostring(err):find("no client", 1, true) then return false end
