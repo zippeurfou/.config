@@ -85,6 +85,7 @@ prefix** — so inside nvim nothing breaks. The verbs mirror your nvim `<C-w>` m
 |---|---|
 | `prefix c` | new window — **names it in a popup** (empty field; empty input cancels) |
 | `prefix n` / `prefix b` | next / previous window |
+| `prefix <` / `prefix >` | move window one place left / right (repeatable; at either end, first and last swap) |
 | `prefix 1`…`9` | jump to window N |
 | `prefix ,` | rename window — **renames it in a popup** (empty field; empty input cancels) |
 | `prefix &` | kill window (confirm) |
@@ -180,7 +181,7 @@ opencode plugin (`~/.config/opencode/plugins/agent-attention.ts`) reports each p
 | **Shell** | `Ctrl+F` / `Ctrl+G` | file / grep finders (no tmux equivalent) | zsh prompt |
 
 Rule: **`Cmd` = local one-chord, `C-b` = portable/SSH — same actions.** `Ctrl` is reserved for
-shell finders (numbers are the one exception, see below). `Cmd` speaks *Mac* (`Cmd+T`=new), `C-b`
+shell finders (except numbers and `Ctrl+Shift+↑/↓`, see below). `Cmd` speaks *Mac* (`Cmd+T`=new), `C-b`
 speaks *tmux* (`C-b c`=new) — different alphabets on purpose.
 
 ## Shell integration (`~/.config/zsh/rc.d/55-tmux.zsh`)
@@ -192,7 +193,7 @@ speaks *tmux* (`C-b c`=new) — different alphabets on purpose.
 ```
 tmux.conf               entry point: sources the rest
 options.conf            behaviour: mouse, vi copy-mode, truecolor, escape-time, clipboard
-keybindings.conf        prefix verbs (all -N described): s/v/h/j/k/l/H-L/m/q/o, c/,/n/b, f, N, ?
+keybindings.conf        prefix verbs (all -N described): s/v/h/j/k/l/H-L/m/q/o, c/,/n/b/</>, f, N, ?
 plugins.conf            TPM + plugin list + sessionx/floax/resurrect settings (runs TPM last)
 theme.conf              tokyo-night-tmux options
 nav-history.conf        back/forward history: hooks + prefix ←/→ (sourced after TPM)
@@ -208,6 +209,7 @@ scripts/agent-attention.sh  agent state: set (plugin) / seen (hooks) / next (pre
 tests/lib.sh            shared test harness: throwaway servers, fake opencode, assertions
 tests/nav-history.test.sh  history tests, on throwaway tmux servers
 tests/agent-attention.test.sh  agent dot + jump tests, on throwaway tmux servers
+tests/window-move.test.sh  window move tests (prefix < / >, Ctrl+Shift+↑/↓), on throwaway tmux servers
 tests/agent-attention.plugin.test.ts  opencode plugin tests (bun)
 tests/agent-attention.e2e.sh  opt-in end-to-end check with a real opencode
 iterm2-cmd-layer.json   iTerm2 Dynamic Profile = the CMD layer
@@ -275,6 +277,7 @@ that inherits your default profile and only adds these `Send Hex Code` mappings 
 | `Cmd+Shift+[` / `]` | prev / next window | `Cmd+P` | project finder (open by folder) |
 | `Cmd+/` | floating scratch | `Cmd+O` | session switcher (open sessions) |
 | `Cmd+←` / `Cmd+→` | history back / forward | `Cmd+↑` | go to the agent waiting longest |
+| `Ctrl+Shift+↑` / `↓` | move window left / right | | |
 
 **Activate:** iTerm2 → Settings → Profiles → select **“tmux (CMD layer)”** → *Other Actions ▸
 Set as Default*. **Rollback:** delete the symlink (or pick another profile). CMD bindings are
@@ -282,6 +285,7 @@ iTerm2-local — they don't travel over SSH; the `C-b` prefix is the portable fa
 Notes: `Cmd+K` (normally clear buffer) becomes pane-down; `Cmd+C/V/F` are untouched.
 `Cmd+←/→` (normally iTerm's previous/next tab, like `Cmd+Shift+[/]`) become history back/forward, and
 `Cmd+↑` (normally iTerm scrolling one line, which does nothing useful under tmux) jumps to an agent.
+`Ctrl+Shift+↑/↓` match Rex's keys for moving a tab; programs no longer get them.
 The profile also sets **Left Option = Esc+** so nvim's `<M-…>` maps (e.g. `M-d`) reach nvim
 through tmux (Right Option stays Normal, for accents). Paired with `extended-keys on` in tmux.
 
@@ -297,7 +301,8 @@ through tmux (Right Option stays Normal, for accents). Paired with `extended-key
 - **A new-window popup didn't appear after editing config** → reload: `prefix r`.
 - **`tmux-resurrect file not found` on the very first start** → benign; it seeds after the first save.
 - **A plugin or menu looks broken** → reinstall plugins: `prefix I`.
-- **`Cmd+←/→/↑` still switch iTerm tabs or scroll** → iTerm hasn't reloaded the CMD-layer profile: run
+- **`Cmd+←/→/↑` still switch iTerm tabs or scroll, or `Ctrl+Shift+↑/↓` do nothing** → iTerm hasn't
+  reloaded the CMD-layer profile: run
   `touch -h ~/Library/Application\ Support/iTerm2/DynamicProfiles/tmux-cmd-layer.json`, or reopen iTerm2
   (tmux and everything in it keep running).
 - **An agent never shows in the dot** → that opencode started before the plugin was there (restart it), or an

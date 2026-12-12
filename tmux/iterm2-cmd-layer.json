@@ -23,6 +23,8 @@
         "0x39-0x40000": { "Version": 1, "Action": 11, "Text": "0x02 0x39", "Label": "Ctrl+9  window 9" },
         "0x5b-0x120000": { "Version": 1, "Action": 11, "Text": "0x02 0x62", "Label": "Cmd+Shift+[  prev window" },
         "0x5d-0x120000": { "Version": 1, "Action": 11, "Text": "0x02 0x6e", "Label": "Cmd+Shift+]  next window" },
+        "0xf700-0x260000": { "Version": 1, "Action": 11, "Text": "0x02 0x3c", "Label": "Ctrl+Shift+Up  move window left" },
+        "0xf701-0x260000": { "Version": 1, "Action": 11, "Text": "0x02 0x3e", "Label": "Ctrl+Shift+Down  move window right" },
         "0x69-0x100000": { "Version": 1, "Action": 11, "Text": "0x02 0x6b", "Label": "Cmd+I  pane up" },
         "0x6a-0x100000": { "Version": 1, "Action": 11, "Text": "0x02 0x68", "Label": "Cmd+J  pane left" },
         "0x6b-0x100000": { "Version": 1, "Action": 11, "Text": "0x02 0x6a", "Label": "Cmd+K  pane down" },
