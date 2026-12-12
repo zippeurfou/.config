@@ -3,7 +3,6 @@ onboarding = false
 # Rebuilds the feel of ~/.config/tmux: prefix = Ctrl+b, nvim-style window verbs,
 # session=workspace / window=tab / pane=pane, tokyo-night, compact, persistent.
 # Reload after edits with `prefix r` (or `herdr server reload-config`).
-# See PLAN.md in this dir for the full mapping, gaps, and test checklist.
 
 [theme]
 name = "tokyo-night"          # matches your nvim tokyonight-night

@@ -9,7 +9,7 @@
 Google's Elephant-Goldfish Model plugin (EGM, v0.1.1, repo at commit `5382b17`)
 reviews design docs with fresh-context subagents ("goldfish") that never see the
 drafting conversation. We evaluated it against what we run: superpowers plus the
-`/write-plan` adversarial gate (`docs/plans/2026-07-08-adversarial-plan-gate-design.md`).
+`/write-plan` adversarial gate (`command/write-plan.md`).
 
 EGM covers design and review, plus a doc-drift report and a README bootstrap;
 nothing for implementation, TDD, debugging or code review. Its OpenCode adapter
