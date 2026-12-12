@@ -235,7 +235,9 @@ The opencode half of the agent dot lives outside this folder:
   its sessions over yours. It also waits for `@continuum-save-last-timestamp`, which continuum sets when it
   enables autosave at startup. When several tmux clients start at once (eg. iTerm reopening two windows),
   continuum turns off restore and autosave for that server, as upstream does. Then
-  `tmux show -gv @continuum-save-last-timestamp` prints nothing, and `prefix r` lets continuum decide again.
+  `tmux show -gqv @continuum-save-last-timestamp` prints nothing (`-gv` errors on an unset option). If tmux
+  shows only a bare `main`, restore first with `prefix C-r`. If your sessions are all there, don't restore.
+  Either way, `prefix r` then lets continuum decide again.
 - Quit iTerm2 → reopen → workspace returns (layout, cwd, nvim sessions).
 - Over SSH: `prefix d` to detach; later `tmuxa <name>` (or `prefix Tab`) to reattach.
 - Save state lives in `~/.local/share/tmux/resurrect/` (outside this repo).

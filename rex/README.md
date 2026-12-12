@@ -130,9 +130,10 @@ history stays. Messages: `history: no older place`, `history: no newer place`,
 - **Cmd+O** lists every session, yours included: the previous one first, so Enter goes back, then
   the others in Rex's order, each with its tab count and `● N` waiting agents. Enter switches; typed
   text that matches nothing creates a session with that name, trimmed, in `$HOME`. `Kill session…`
-  and `Rename session…` end the list and open a second pick. Kill doesn't ask, and neither did
-  sessionx; killing your own session takes you to the previous one. Rex has no way to read its
-  focus history without moving you, so "previous" comes from util's own memory of the sessions
+  and `Rename session…` end the list and open a second pick. Kill's starts with a Cancel row, the
+  one Enter takes, so a stray Enter kills nothing. A session you pick there goes without a
+  question, as in sessionx; killing your own takes you to the previous one. Rex has no way to read
+  its focus history without moving you, so "previous" comes from util's own memory of the sessions
   where these actions ran.
 - Both pickers' moves are history entries. Scripts skip the pickers with args: `projects dir=...`,
   `sessions session=...` (or `create=`, `kill=`, `rename=` with `name=`).
@@ -144,9 +145,10 @@ floating layer. Cmd+/ opens it over your tab. Pressed inside the scratch, Cmd+/ 
 shell keeps running. From another tab, Cmd+/ brings the same shell to your tab, size kept. It
 lives in the tab it was last shown over, so closing that tab closes it. When it opens from another
 folder and its shell (zsh, bash, fish or sh) sits at a prompt, it sends Ctrl+C and then a `cd`
-there, like floax. The Ctrl+C drops a half-typed line instead of running it, and a busy scratch
-gets nothing. `C-b P`: size up and down (5% a side, inside the tab, never under 10%), full, reset.
-No embed or pop. History and the agent jump ignore it.
+there, like floax. The Ctrl+C drops a half-typed line instead of running it. A busy scratch gets
+nothing, and neither does one where Ctrl+C sends no signal (`stty -isig`). `C-b P`: size up and
+down (5% a side, inside the tab, never under 10%), full, reset. No embed or pop. History and the
+agent jump ignore it.
 
 ### Look and settings
 
@@ -179,6 +181,12 @@ not resume yet (opencode 2.4.6 strips Rex's resume token); same as under tmux to
 
 ## Differences from tmux you will notice
 
+- **Cmd+Left can miss a round trip.** If you step back with Cmd+Left, then leave that tab with a
+  click or Ctrl+N and come back to it, Rex doesn't see the trip. The next Cmd+Left carries on from
+  where the last one stopped, instead of going to the tab you just visited as tmux did. Cmd+Right
+  undoes a wrong step, and after Cmd+Up or a move from any picker, Cmd+Left starts over from where
+  you are.
+
 **Keys and messages**
 
 - `C-b H/J/K/L` resize once per C-b, by 5% of the split (tmux: 5 cells, repeating). Press C-b
@@ -196,8 +204,6 @@ not resume yet (opencode 2.4.6 strips Rex's resume token); same as under tmux to
 
 - After back and then any other move, forward is gone, but a deeper back can still reach the
   places you had stepped back over, in the order you last saw them.
-- A round trip made outside the walk (a click, Ctrl+N) that ends on the walk's tab goes unseen.
-  The walk carries on as if you never left.
 - Your own `rex` commands and scripts, agents included, count as visits in the sessions they
   touch: focus and tab changes, renames, splits, and CLI reads with `-s`/`-b`
   (`rex session inspect`, `rex block call`, `rex block ls -A`). The app and the CLI are the same

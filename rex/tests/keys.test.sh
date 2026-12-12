@@ -128,6 +128,17 @@ sheet_want() {
 shows_line() { rx block call -b "$1" format 2>/dev/null | jq -r '.content' | sed 's/ *$//' | grep -qxF -- "$2"; }
 floating_layers() { inspect "$1" | jq -c '[.windows[].layers[] | select(.kind == "floating") | {layer_id, bounds}]'; }
 no_floating_layer() { [[ $(floating_layers "$1") == "[]" ]]; }
+shows_end() { rx block call -b "$1" format 2>/dev/null | jq -r '.content' | grep -qF '(END)'; }
+
+# $RT/events, written by rex events -s: following once a title PANE sets (each
+# try a new one) arrives there. rang: it holds a bell from BLOCK.
+TITLES=0
+following() {   # following <pane>
+  TITLES=$((TITLES + 1))
+  emit "$1" $'\e]2;keys-test-'"$TITLES"$'\e\\'
+  grep -qF "keys-test-$TITLES" "$RT/events" 2>/dev/null
+}
+rang() { grep -F "\"$1\"" "$RT/events" | grep -qF '"name":"bell"'; }   # rang <block>
 
 # --- tests: each names the break it catches -------------------------------------
 
@@ -243,6 +254,34 @@ t09_cheatsheet_floats_and_closes_with_less() {
   expect_eq "q quits less and the layer goes, focus back on the pane" "[] $first" \
     "$(floating_layers "$s") $(inspect "$s" | jq -r '.windows[0].focused_block_id')"
   expect_eq "and ~/.lesshst is untouched (mtime, size)" "$hist" "$(stat -f '%m %z' "$HOME/.lesshst" 2>&1)"
+}
+
+# Break: the cheatsheet's less rings the bell when you scroll past its end (less
+# without -Q), and Rex counts a bell: nothing this config adds may ring one.
+t11_cheatsheet_never_rings_the_bell() {
+  local s first out block events
+  start_keys
+  s=$(new_session k)
+  first=$(first_block "$s")
+  out=$(act cheatsheet "$s" "$first")
+  block=$(jq -r '.block_id // empty' <<<"$out" 2>/dev/null)
+  if [[ -z $block ]]; then
+    bad "the cheatsheet opens" "its block" "${out:-nothing}"
+    return
+  fi
+  rx events -s "$s" --json >"$RT/events" 2>/dev/null &
+  events=$!
+  wait_for 5 following "$first" || echo "      (harness: rex events never started)"
+  rx send-key -b "$block" shift+g   # G: send-key reads a bare G as g
+  wait_for 3 shows_end "$block" || echo "      (harness: less never reached (END))"
+  rang "$block" && echo "      (harness: less rang before (END))"
+  rx send-key -b "$block" j
+  if wait_for 2 rang "$block"; then
+    bad "scrolling past (END) rings no bell" "no bell event" "$(grep -F '"bell"' "$RT/events")"
+  else
+    ok "scrolling past (END) rings no bell"
+  fi
+  kill "$events" 2>/dev/null
 }
 
 # Break: a key outside the table is bound: a stray rex.bind the cheatsheet cannot show,

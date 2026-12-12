@@ -17,20 +17,40 @@ unset PROJECTS_DIR SESSIONIZER_ROOTS SESSIONIZER_EXTRAS TMUX_SESSIONIZER_ALIASES
 
 # The real config plus test_candidates, test_listed and test_items, which return
 # projects.candidates for the roots given, the folders Cmd+P lists from the
-# server's environment, and sessions.items for the pane they run in. Prints the
+# server's environment, and sessions.items for the pane they run in; and
+# test_picks, which runs Cmd+O (sessions, no args) with the answers given for its
+# pickers, in order: an id, or <enter> for the row Enter takes, the first. It
+# returns what Cmd+O returned (moved) and each list it showed (shown). Prints the
 # file's path.
 pickers_config() {
   local f
   f=$(mktemp "${TMPDIR:-/tmp}/rxpickers.XXXXXX")
   cat >"$f" <<EOF
 package.path = "${CFG%/*}/?.lua;" .. package.path
+local runs, action = {}, rex.action
+rex.action = function(spec) runs[spec.name] = spec.run; return action(spec) end
 require("init")
+rex.action = action
 local projects = require("projects")
 local sessions = require("sessions")
 rex.action{ name = "test_candidates", title = "Test Candidates", args = { roots = "array", extras = "array?" },
   run = function(ctx, args) return { list = projects.candidates(args.roots, args.extras) } end }
 rex.action{ name = "test_listed", title = "Test Listed", run = function() return { list = projects.candidates(projects.roots()) } end }
 rex.action{ name = "test_items", title = "Test Items", run = function(ctx) return { items = sessions.items(ctx) } end }
+rex.action{ name = "test_picks", title = "Test Picks", args = { answers = "array" },
+  run = function(ctx, args)
+    local pick, shown = rex.ui.pick, {}
+    rex.ui.pick = function(o)
+      local answer = table.remove(args.answers, 1)
+      if answer == nil then return pick(o) end
+      shown[#shown + 1] = o.items
+      if answer == "<enter>" then return o.items[1] and o.items[1].id end
+      return answer
+    end
+    local moved = runs.sessions(ctx, {})
+    rex.ui.pick = pick
+    return { moved = moved, shown = shown }
+  end }
 EOF
   printf '%s\n' "$f"
 }
@@ -111,6 +131,15 @@ subtitle_of() {   # subtitle_of <session label>
   local out
   out=$(act test_items "$AT_S" "$AT_B" 2>&1) || { printf '%s' "$out"; return; }
   jq -r --arg l "$1" '.items[] | select(.title == $l) | .subtitle' <<<"$out"
+}
+
+# Cmd+O from the pane you are in, answering its pickers with the JSON array
+# ANSWERS (see test_picks); LAST holds what it printed. shown_list N: the titles
+# of the Nth list it showed, in order, * on the chosen one.
+picks() { LAST=$(act test_picks "$AT_S" "$AT_B" "answers=$1" 2>&1); }   # picks <answers json>
+shown_list() {
+  jq -r --argjson n "$1" '.shown[$n - 1] // [] | map(.title + (if .selected then "*" else "" end)) | join(" ")' \
+    <<<"$LAST" 2>/dev/null
 }
 
 # The focus history from its newest place back, pane by pane, by name. It moves
@@ -364,6 +393,29 @@ t10_roots_from_the_server_environment() {
   go "$A" "$A1"
   expect_eq "SESSIONIZER_ROOTS replaces the root; SESSIONIZER_EXTRAS adds folders that exist" \
     "$h/extra $h/r1/x $h/r2/y" "$(listed_paths)"
+}
+
+# Break: a reflexive Enter in Cmd+O's Kill list kills a session: its first row,
+# the one Enter takes, is a session (the one you came from, as in the switch
+# list), Cancel is not the first row and the only one chosen, or choosing Cancel
+# kills or moves something. Or a session picked there no longer goes.
+t11_kill_list_starts_with_cancel() {
+  new_home
+  local before
+  serve
+  session_named A a
+  session_named B b
+  session_named C c
+  go "$A" "$A1"
+  press sessions session="$B"   # a, the session you came from, now heads the switch list
+  before=$(state)
+  picks '["kill", "<enter>"]'   # Kill session…, then Enter
+  expect_eq "the Kill list: Cancel first and chosen, then the sessions, none chosen" \
+    "Cancel* a b c" "$(shown_list 2)"
+  expect_eq "Enter there kills nothing and moves nobody" "a,b,c | $before | null | not queued" \
+    "$(sessions) | $(state) | $(jq -c '.moved' <<<"$LAST" 2>/dev/null) | $(queued && echo queued || echo not queued)"
+  picks "[\"kill\", \"$C\"]"
+  expect_eq "a session picked there goes, without a question" "a,b" "$(sessions)"
 }
 
 run_tests

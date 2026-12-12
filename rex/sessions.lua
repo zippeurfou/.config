@@ -1,16 +1,17 @@
 -- Cmd+O: tmux-sessionx. Every session, yours too, the one you were in before
 -- first and chosen, so Enter goes straight back; each with its tab count, and
 -- "● N" when agents wait there. Text that matches no session opens one by that
--- name in your home. The last two entries kill (without asking, as sessionx did)
--- and rename a session. Reads go through session.list and session.attach, which
--- leave the focus history alone (Cmd+Left).
+-- name in your home. The last two entries kill and rename a session. Kill's list
+-- starts with Cancel, so Enter there kills nothing; a session picked there goes
+-- without asking, as in sessionx. Reads go through session.list and
+-- session.attach, which leave the focus history alone (Cmd+Left).
 local util = require("util")
 local windows = require("windows")
 local history = require("history")
 local agents = require("agents")
 local M = {}
 
-local KILL, RENAME = "kill", "rename"
+local KILL, RENAME, CANCEL = "kill", "rename", "cancel"
 
 local function list()
   local out, err = rex.call("session.list")
@@ -71,6 +72,17 @@ function M.items(ctx)
   return items
 end
 
+-- Kill's list: Cancel first and chosen, so a reflexive Enter kills nothing; then
+-- the sessions, none chosen.
+local function kill_items(ctx)
+  local items = { { id = CANCEL, title = "Cancel", selected = true } }
+  for _, item in ipairs(session_items(ctx)) do
+    item.selected = nil
+    items[#items + 1] = item
+  end
+  return items
+end
+
 -- The session named NAME, else a new one in your home (sessionx's zoxide lookup
 -- finds nothing); a blank name opens nothing.
 local function create(ctx, name)
@@ -127,8 +139,9 @@ rex.action{
     if choice == nil then return end   -- Esc, or no app to ask
     if type(choice) == "table" then return create(ctx, choice.text) end
     if choice == KILL or choice == RENAME then
-      local session_id = rex.ui.pick{ title = choice == KILL and "Kill session" or "Rename session", items = session_items(ctx) }
-      if session_id == nil then return end
+      local session_id = rex.ui.pick{ title = choice == KILL and "Kill session" or "Rename session",
+        items = choice == KILL and kill_items(ctx) or session_items(ctx) }
+      if session_id == nil or session_id == CANCEL then return end
       if choice == KILL then return kill(ctx, session_id) end
       return rename(session_id, rex.ui.input{ title = "Rename session: " })
     end

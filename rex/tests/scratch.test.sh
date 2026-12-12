@@ -4,7 +4,7 @@
 # Throwaway Rex servers only; see lib.sh for how the live server stays untouched.
 # The scratch runs a real login shell, as yours will: the server's environment
 # keeps zsh off your files (lib.sh, harness t13). The toggle types its cd there,
-# and t03, t07 and t08 type commands there to set it up; that shell's history
+# and t03, t07, t08 and t09 type commands there to set it up; that shell's history
 # goes to the test server's ZDOTDIR. The menu's picker needs the app: tests pass
 # choice=.
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib.sh"
@@ -42,16 +42,20 @@ fg_of() { proc "$1" | jq -r '"\(.foreground.name) \(.foreground.cwd)"'; }
 in_dir() { [[ $(cwd_of "$1") == "$2" ]]; }
 runs() { [[ $(proc "$1" | jq -r '.foreground.name // empty') == "$2" ]]; }   # runs <block> <program>
 canonical() { [[ -n $1 ]] && rx block call -b "$1" input_mode 2>/dev/null | jq -e --argjson c "$2" '.canonical == $c' >/dev/null; }
+signals() { [[ -n $1 ]] && rx block call -b "$1" input_mode 2>/dev/null | jq -e --argjson s "$2" '.signals == $s' >/dev/null; }   # Ctrl+C sends SIGINT
 # zsh in front with its line editor reading: at its prompt. zsh in front reading
 # line by line: busy with a builtin such as read. cat in front, reading raw.
+# PROGRAM in front, reading keys as they come with Ctrl+C a signal: to
+# input_mode, a shell at its prompt.
 at_prompt() { runs "$1" zsh && canonical "$1" false; }
 reading_a_line() { runs "$1" zsh && canonical "$1" true; }
 raw_cat() { runs "$1" cat && canonical "$1" false; }
-raw_front() { runs "$1" "$2" && canonical "$1" false; }   # raw_front <block> <program>
+keys_front() { runs "$1" "$2" && canonical "$1" false && signals "$1" true; }   # keys_front <block> <program>
 
 # The pane's screen shows TEXT: what zsh's line editor holds is drawn there.
 on_screen() { [[ -n $1 ]] && rx block call -b "$1" format 2>/dev/null | jq -r '.content // empty' | grep -qF -- "$2"; }
 holds() { [[ $(cat "$1" 2>/dev/null) == "$2" ]]; }   # holds <file> <text>
+matches() { compgen -G "$1" >/dev/null; }   # matches <glob>: a file matches it
 
 # Types TEXT into BLOCK, as if you typed it there.
 type_in() {   # type_in <session> <block> <text>
@@ -67,8 +71,9 @@ run_in() {   # run_in <session> <block> <command>
 }
 
 # A session whose scratch shell gives its place to COMMAND (exec), reading keys
-# raw. Once Rex shows FRONT in front, Cmd+/ hides the scratch, then opens it from
-# a pane in another directory.
+# as they come with Ctrl+C still a signal, which it ignores (trap ''), as a REPL
+# survives it. Once Rex shows FRONT in front, Cmd+/ hides the scratch, then opens
+# it from a pane in another directory.
 exec_then_reopen() {   # exec_then_reopen <session name> <command> <front>
   local s a b sc
   s=$(new_session "$1" "$RT/work/a")
@@ -77,8 +82,8 @@ exec_then_reopen() {   # exec_then_reopen <session name> <command> <front>
   press scratch_toggle "$s" "$a"
   sc=$(scratch_block "$s")
   wait_for 5 at_prompt "$sc"
-  type_in "$s" "$sc" "stty raw -echo; exec $2"$'\r'
-  wait_for 5 raw_front "$sc" "$3" || echo "      (harness: $3 never came in front of the scratch)"
+  type_in "$s" "$sc" "stty -icanon -echo; trap '' INT; exec $2"$'\r'
+  wait_for 5 keys_front "$sc" "$3" || echo "      (harness: $3 never came in front of the scratch, reading keys)"
   press scratch_toggle "$s" "$sc"
   press scratch_toggle "$s" "$b"
 }
@@ -317,13 +322,15 @@ t07_half_typed_line_never_runs() {
   done
 }
 
-# Break: a scratch whose shell was replaced by a program (exec nvim, exec ssh
-# host) gets keys typed into it: the Ctrl+C and the cd land in that program.
+# Break: a scratch whose shell was replaced by a program that reads keys with
+# Ctrl+C still a signal (exec python3, a REPL) gets keys typed into it: to
+# input_mode that is a shell at its prompt, so only the shell-name check keeps
+# the cd out. (nvim and ssh turn signals off: input_mode alone stops those.)
 t08_exec_into_a_program_gets_nothing() {
   start_server
   mkdir -p "$RT/work/a" "$RT/work/b"
   # A plain exec: zsh hands the terminal back to login first, so Rex shows login
-  # in front. cat reads raw, as nvim does, and writes what reaches it to a file.
+  # in front. cat writes what reaches it to a file.
   exec_then_reopen one "/bin/cat >'$RT/typed-cat'" login
   # A program that takes the terminal for itself, as a shell would (another
   # shell, a REPL): only the shell-name check keeps keys out of it.
@@ -341,12 +348,46 @@ EOF
   local what
   for what in cat perl; do
     if wait_for 1 test -s "$RT/typed-$what"; then
-      bad "$what in the shell's place gets nothing typed, not even Ctrl+C" "an empty $RT/typed-$what" \
+      bad "$what in the shell's place gets nothing typed" "an empty $RT/typed-$what" \
         "$(od -c "$RT/typed-$what" | head -n 3)"
     else
-      ok "$what in the shell's place gets nothing typed, not even Ctrl+C"
+      ok "$what in the shell's place gets nothing typed"
     fi
   done
+}
+
+# Break: with Ctrl+C sending no signal in the scratch (stty -isig left there),
+# opening it from another directory types the Ctrl+C as a plain key, which zle
+# inserts or rings the bell on, then the cd: a line left half typed runs with
+# the cd added to it. Nothing may be typed then, not even the cd.
+t09_no_signals_gets_nothing_typed() {
+  start_server
+  local s a b sc
+  mkdir -p "$RT/work/a" "$RT/work/b"
+  s=$(new_session t "$RT/work/a")
+  a=$(first_block "$s")
+  b=$(split_in "$s" "$a" "$RT/work/b")
+  press scratch_toggle "$s" "$a"
+  sc=$(scratch_block "$s")
+  wait_for 5 at_prompt "$sc"
+  run_in "$s" "$sc" "stty -isig"
+  wait_for 5 signals "$sc" false || echo "      (harness: Ctrl+C still sends a signal in the scratch)"
+  type_in "$s" "$sc" "touch '$RT/ran'"
+  wait_for 5 on_screen "$sc" "touch '$RT/ran'"
+  press scratch_toggle "$s" "$sc"
+  press scratch_toggle "$s" "$b"
+  if wait_for 1 matches "$RT/ran*"; then
+    bad "the half-typed line never runs" "no $RT/ran*" "$(cd "$RT" && ls -b ran*)"
+  else
+    ok "the half-typed line never runs"
+  fi
+  if wait_for 1 on_screen "$sc" "cd '"; then
+    bad "nothing is typed, not even the cd" "no cd on the scratch's screen" \
+      "$(rx block call -b "$sc" format | jq -r '.content' | grep -F "cd '")"
+  else
+    ok "nothing is typed, not even the cd"
+  fi
+  expect_eq "and the scratch stays in its directory" "$RT/work/a" "$(cwd_of "$sc")"
 }
 
 run_tests

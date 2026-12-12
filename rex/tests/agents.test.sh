@@ -389,6 +389,46 @@ t14_waiting_leaves_out_the_pane_you_ask_from() {
   expect_eq "agents.waiting from x lists the other agents only" "y:done" "$(waiting_list)"
 }
 
+# Break: a record without updated_at (a server that leaves it out) makes the sort
+# compare nil with a string and raise, so Cmd+Up and Cmd+O fail for every agent;
+# or its agent never counts (it reads as already seen). The server always sends
+# it, so this runs agents.lua in a rex do script, on a rex.call that answers like
+# a server that doesn't.
+t15_a_record_without_a_time_still_counts() {
+  start_server
+  local script out
+  script=$(cat <<'EOF'
+package.path = rex.args.dir .. "/?.lua;" .. package.path
+-- Session s, one tab, three panes running opencode. b1: a done record. b2: a
+-- done record without updated_at. b3: a done record, and an error one without.
+local T = "com.superlogical.terminal"
+local function record(state, at) return { state = state, effective_app = "opencode", updated_at = at } end
+local records = {
+  b1 = { record("done", "2026-12-12T01:00:00-05:00") },
+  b2 = { record("done") },
+  b3 = { record("done", "2026-12-12T01:00:00-05:00"), record("error") },
+}
+rex.call = function(method, args)
+  if method == "session.list" then return { sessions = { { session_id = "s" } } } end
+  if method == "session.attach" then
+    local blocks = {}
+    for _, id in ipairs({ "b1", "b2", "b3" }) do blocks[#blocks + 1] = { block_id = id, creator_name = T } end
+    return { view = { windows = { { window_id = "w", layers = { { blocks = blocks } } } } } }
+  end
+  if args.method == "program_status" then return { records = records[args.block_id] } end
+  if args.method == "process" then return { foreground = { name = "opencode" } } end
+end
+local agents = require("agents")
+local order = {}
+for _, a in ipairs(agents.waiting()) do order[#order + 1] = a.block_id end
+return { counts = agents.waiting_counts(), waiting = table.concat(order, " ") }
+EOF
+)
+  out=$(rx do -e "$script" --args "$(jq -n --arg dir "${CFG%/*}" '$ARGS.named')" 2>&1)
+  expect_eq "every agent counts, a record without a time as the oldest" '{"counts":{"s":3},"waiting":"b2 b3 b1"}' \
+    "$(jq -cS . <<<"$out" 2>/dev/null || printf '%s' "$out")"
+}
+
 run_tests
 status=$?
 rm -f "$AGENTS_CFG"

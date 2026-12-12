@@ -27,7 +27,7 @@ end
 -- updated_at is RFC 3339 in the server's zone, fraction trimmed
 -- (2026-12-11T23:49:28.3779-05:00). The offset's sign sorts below any digit, so
 -- string order is time order, short of a DST change repeating an hour, or two
--- records in one second at offset Z.
+-- records in one second at offset Z. as_agent reads a missing one as "": oldest.
 local function before(a, b)
   if RANK[a.state] ~= RANK[b.state] then return RANK[a.state] < RANK[b.state] end
   if a.updated_at ~= b.updated_at then return a.updated_at < b.updated_at end
@@ -52,7 +52,7 @@ local function as_agent(session_id, window_id, block_id)
   local best
   for _, r in ipairs((method(session_id, block_id, "program_status") or {}).records or {}) do
     if RANK[r.state] and r.effective_app == "opencode" then
-      local a = { session_id = session_id, window_id = window_id, block_id = block_id, state = r.state, updated_at = r.updated_at }
+      local a = { session_id = session_id, window_id = window_id, block_id = block_id, state = r.state, updated_at = r.updated_at or "" }
       if not best or before(a, best) then best = a end
     end
   end

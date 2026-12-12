@@ -63,7 +63,8 @@ end
 
 -- floax's cd: when the scratch's own shell sits at its prompt in another
 -- directory than DIR, type a cd there; the leading space keeps it out of a
--- history that ignores such lines. A busy scratch gets nothing typed.
+-- history that ignores such lines. A busy scratch gets nothing typed, nor one
+-- where Ctrl+C sends no signal.
 local function follow(session_id, block_id, dir)
   local function method(name, args)
     return rex.call("block.method", { session_id = session_id, block_id = block_id, method = name, args = args })
@@ -76,6 +77,7 @@ local function follow(session_id, block_id, dir)
   if fg.cwd == dir then return end
   local mode = method("input_mode")
   if not mode or mode.canonical then return end   -- no line editor reading: busy, say in read
+  if not mode.signals then return end   -- stty -isig: Ctrl+C would reach zle as a key and drop nothing
   -- Ctrl+C first: a half-typed line must never run with the cd glued on. It drops
   -- the line in any zle mode (emacs, vi insert or command) and runs nothing.
   must("scratch_toggle", "block.method", { session_id = session_id, block_id = block_id, method = "write",

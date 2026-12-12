@@ -31,12 +31,13 @@ rex.action{
     f:write(M.render(keys.BINDINGS))
     f:close()
     -- Like tmux's display-popup -E: 80% x 80% centered, gone when less quits.
+    -- -Q: less never rings the bell, not even past (END).
     local out, err = rex.session.new_layer{
       bounds = { 0.1, 0.1, 0.8, 0.8 },
       focus = true,
       layout = rex.layout.block{
         flavor = "com.superlogical.terminal.shell",
-        options = { shell = "none", login = false, command = { "less", "-R", path } },
+        options = { shell = "none", login = false, command = { "less", "-RQ", path } },
       },
     }
     if not out then error("cheatsheet: " .. tostring(err), 0) end
