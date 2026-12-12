@@ -201,6 +201,10 @@ if.app-id = 'com.googlecode.iterm2'
 run = "move-node-to-workspace Terminal"
 
 [[on-window-detected]]
+if.app-id = 'com.superlogical.rex'
+run = "move-node-to-workspace 6"
+
+[[on-window-detected]]
 if.app-id = 'com.apple.finder'
 run = "move-node-to-workspace Explorer"
 

@@ -185,6 +185,8 @@ cask "ghostty"
 cask "hiddenbar"
 # Terminal emulator as alternative to Apple's Terminal app
 cask "iterm2"
+# Terminal multiplexer with persistent sessions
+cask "rex-app"
 # File system integration
 cask "macfuse"
 # Full TeX Live distribution with GUI applications
