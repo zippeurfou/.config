@@ -72,6 +72,7 @@ When he asks for analysis, he wants options ranked by quality and then a stop, n
 ### Capture work as durable, resumable artifacts
 
 He wants plans and conclusions written to markdown so another session or another LLM can pick them up.
+He still wants plans in markdown, but they should never be committed to a repo.
 Plans should have checkmarks, acceptance criteria, and a todo -> verify -> done lifecycle, and items should only be checked off after they are actually verified.
 He distrusts a plan's self-reported status and re-verifies against reality.
 When a task repeats, he wants reusable tooling (a script, a skill, a slash-command) rather than redoing manual work.
