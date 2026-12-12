@@ -6,9 +6,10 @@
 # under 103 bytes), its own state dir, --restore=false, autostart off, the config
 # under test ($CFG). Before anything else, whoami must report that server's socket
 # and pid, or the run aborts with exit 2; rx refuses to run until then, and pins
-# every call to that socket. stop_server signals only that server's pid. Panes and
-# actions get the server's environment, minus your tmux, with zsh pointed at an
-# empty dir (see start_server). Test panes start with --shell=none where they can:
+# every call to that socket. stop_server signals only that server's pid, and so
+# does restart_server, which starts it again the same way (resume tests). Panes
+# and actions get the server's environment, minus your tmux, with zsh pointed at
+# an empty dir (see launch). Test panes start with --shell=none where they can:
 # never type into a login shell.
 #
 # ok, bad, expect_eq and run_tests need no server.
@@ -25,6 +26,7 @@ FAIL=0
 RT=""           # the test server's runtime dir; also holds its state, log and stand-ins
 SOCK=""
 SERVER_PID=""
+SERVER_CFG=""   # the config it was started on, for restart_server
 GUARDED=""      # SERVER_PID, once whoami showed the CLI reaches that server
 
 trap stop_server EXIT
@@ -78,16 +80,35 @@ start_server() {
   command -v jq >/dev/null || { echo "harness: needs jq" >&2; exit 2; }
   RT=$(mktemp -d /tmp/rx.XXXXXX) && RT=$(cd "$RT" && pwd -P) || { echo "harness: no temp dir" >&2; exit 2; }
   SOCK="$RT/server.sock"
+  SERVER_CFG=$CFG
   mkdir -p "$RT/state" "$RT/zdot"
   local restore=false
   [[ ${RESTORE:-} == 1 ]] && restore=true
+  launch "$restore"
+}
+
+# The same server again, as a restart finds it: it stops (its pid only, as
+# stop_server does), then starts with restore on, on the same socket, state dir,
+# config and runtime dir. Give it the environment start_server had (HOME=..., and
+# the like): panes the restart brings back inherit it.
+restart_server() {
+  [[ -n $SERVER_PID && -n $RT ]] || { echo "harness: restart_server before start_server" >&2; exit 2; }
+  kill "$SERVER_PID" 2>/dev/null
+  wait_for 5 gone "$SERVER_PID" || kill -KILL "$SERVER_PID" 2>/dev/null
+  wait "$SERVER_PID" 2>/dev/null
+  SERVER_PID="" GUARDED=""
+  launch true
+}
+
+# Starts the server in $RT, waits until it answers, and checks the endpoint.
+launch() {   # launch <restore: true|false>
   # Every pane and rex.exec inherits this environment. No live tmux socket or pane;
   # NO_TMUX=1 is 55-tmux.zsh's opt-out. With ZDOTDIR an empty dir (and no
   # /etc/zshenv), zsh reads none of your files, and /etc/zshrc puts HISTFILE there.
   # Login shells keep it: rex starts them through login -p. env execs, so $! is the server.
   env -u TMUX -u TMUX_PANE NO_TMUX=1 ZDOTDIR="$RT/zdot" REX_AUTOSTART=0 REX_RUNTIME_DIR="$RT" \
     "$REX" server run --listen "unix://$SOCK" --state-dir "$RT/state" \
-    --config "$CFG" --restore="$restore" >"$RT/server.log" 2>&1 &
+    --config "$SERVER_CFG" --restore="$1" >>"$RT/server.log" 2>&1 &
   SERVER_PID=$!
   wait_for 5 answers || { echo "harness: the test server never answered; its log:" >&2; tail -n 20 "$RT/server.log" >&2; exit 2; }
   guard
@@ -115,7 +136,7 @@ stop_server() {
     wait "$SERVER_PID" 2>/dev/null
   fi
   [[ -n $RT && $RT == "$(cd /tmp && pwd -P)"/rx.* ]] && rm -rf "$RT"
-  RT="" SOCK="" SERVER_PID="" GUARDED=""
+  RT="" SOCK="" SERVER_PID="" SERVER_CFG="" GUARDED=""
   return 0
 }
 gone() { ! kill -0 "$1" 2>/dev/null; }
