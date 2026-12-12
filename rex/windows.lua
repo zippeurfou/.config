@@ -56,6 +56,9 @@ rex.action{
     if not out then error("new_tab_named: " .. tostring(err), 0) end
     -- The app shows the tab it picks, not the server's active one: history.move asks
     -- it to, after recording this pane so Cmd+Left comes back here.
+    -- The app hears about the new tab a moment after new_window returns, and drops a
+    -- request to show a tab it doesn't know yet. Give it that moment.
+    rex.exec{ "/bin/sleep", "0.15" }
     return history.move(ctx, ctx.session_id, out.window_id, out.block_ids[1])
   end,
 }
