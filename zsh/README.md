@@ -6,8 +6,7 @@ files that load in a deterministic order. Secrets are kept out of git and read
 from the macOS keychain at startup, in parallel, with no job-control noise.
 
 Startup cost: **~1.1s** for a fresh login+interactive shell (was ~7s before the
-2026-06 rewrite, see `docs/plans/2026-06-28-zsh-config-reorg.md` for the full
-story and rationale).
+2026-06 rewrite).
 
 ---
 
@@ -68,7 +67,6 @@ The `rc.d/` prefixes encode real dependencies. Keep them:
 | `.zwork` | **no** (gitignored) | work env + work secrets |
 | `.zprivate` | **no** (gitignored) | personal secrets |
 | `plugins/` | yes | vendored plugins (zsh-z, bd, eza, cursor_mode) |
-| `docs/plans/` | yes | design + implementation history |
 | `.zcompdump*`, `.zsh_history`, `.zsh_sessions/` | no (gitignored) | generated caches |
 
 ---

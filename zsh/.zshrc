@@ -1,5 +1,5 @@
 # Thin orchestrator. Load order is encoded in rc.d/ numbering — see
-# docs/plans/2026-06-28-zsh-config-reorg.md. Do NOT add logic here.
+# README.md. Do NOT add logic here.
 for _f in "$ZDOTDIR"/rc.d/[0-5]*.zsh(N); do source "$_f"; done
 source "$ZDOTDIR/aliases.zsh"
 # user functions (autoloaded)
