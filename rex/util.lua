@@ -10,7 +10,6 @@ util.MSG = {
   history_off_in_scratch = "history: off in scratch",
   agents_none_waiting = "agents: none waiting",
   agents_off_in_scratch = "agents: off in scratch",
-  config_reloaded = "rex: config reloaded",
 }
 
 -- tmux forbade . and : in session names; keep the names it made.

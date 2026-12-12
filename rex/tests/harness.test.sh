@@ -108,7 +108,7 @@ t04_every_custom_action_is_defined() {
   local actions name missing=()
   actions=$(rx actions --json)
   for name in new_tab_named rename_tab rename_session split_here session_here projects sessions \
-    history_back history_forward jump_waiting scratch_toggle scratch_menu cheatsheet reload_config; do
+    history_back history_forward jump_waiting scratch_toggle scratch_menu cheatsheet; do
     jq -e --arg n "$name" 'any(.actions[]; .name == $n and .kind == "lua" and (.title // "") != "")' \
       <<<"$actions" >/dev/null 2>&1 || missing+=("$name")
   done

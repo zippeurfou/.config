@@ -33,7 +33,7 @@ rex/
 ├── history.lua     # Cmd+Left/Right, window-granular back/forward
 ├── agents.lua      # Cmd+Up jump to the longest-waiting agent, waiting counts
 ├── scratch.lua     # Cmd+/ persistent floating scratch shell, its menu
-├── help.lua        # C-b ? cheatsheet, C-b r reload
+├── help.lua        # C-b ? cheatsheet
 ├── settings.sh     # app settings Lua cannot set yet (Rex keeps them in defaults)
 ├── tests/          # throwaway-server suites + the opencode plugin suite
 ├── README.md       # this file
@@ -62,7 +62,7 @@ applying; `rex keymap` shows the merged result.
 | | `C-b P` | Scratch menu | `scratch_menu` |
 | Cmd+Left / Right | `C-b Left` / `Right` | History back / forward | `history_back` / `forward` |
 | Cmd+Up | `C-b Up` | Jump to the agent waiting longest | `jump_waiting` |
-| | `C-b H/J/K/L` | Resize by 5, repeatable | resize key mode |
+| | `C-b H/J/K/L` | Resize by 5% of the split, one step per prefix | `pane.resize` |
 | | `C-b o` | Close other panes | `pane.close_others` |
 | | `C-b ,` / `$` | Rename tab / session | `rename_tab` / `rename_session` |
 | | `C-b &` | Close tab | built-in close tab |
@@ -71,7 +71,7 @@ applying; `rex keymap` shows the merged result.
 | | `C-b *` | Native floating pane | `pane.new_floating` |
 | | `C-b [` | Copy mode (vi keys) | `pane.copy_mode.enter` |
 | | `C-b ?` | Cheatsheet, generated from `keys.lua` | `cheatsheet` |
-| | `C-b r` | Reload config, shows `rex: config reloaded` | `reload_config` |
+| | `C-b r` | Reload config (Rex shows its own notice) | `client.config.reload` |
 | | `C-b C-b` | Send `C-b` to the program (remote tmux) | `pane.send_key` |
 
 Rex defaults that stay: Cmd+C/V, Cmd+F, Cmd+1..9, Cmd+. (Activity sidebar), Shift+Cmd+C, Cmd+,.
