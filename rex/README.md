@@ -184,8 +184,8 @@ not resume yet (opencode 2.4.6 strips Rex's resume token); same as under tmux to
 - **Cmd+Left can miss a round trip.** If you step back with Cmd+Left, then leave that tab with a
   click or Ctrl+N and come back to it, Rex doesn't see the trip. The next Cmd+Left carries on from
   where the last one stopped, instead of going to the tab you just visited as tmux did. Cmd+Right
-  undoes a wrong step, and after Cmd+Up or a move from any picker, Cmd+Left starts over from where
-  you are.
+  undoes a wrong step, and after Cmd+T, Cmd+Up or a move from any picker, Cmd+Left starts over
+  from where you are.
 
 **Keys and messages**
 

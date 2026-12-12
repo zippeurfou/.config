@@ -98,21 +98,28 @@ t02_split_down_keeps_the_directory() {
   expect_eq "direction=left fails and splits nothing" "1 0" "$status $(new_blocks "$s" "$before" | grep -c .)"
 }
 
-# Break: Cmd+T / C-b c opens the tab unnamed, in the background, as a split, or with
-# its shell in your home or the active pane's dir instead of the pressing pane's.
+# Break: Cmd+T / C-b c opens the tab unnamed, as a split, or with its shell in your
+# home or the active pane's dir instead of the pressing pane's. Or in the background:
+# the app picks the tab it shows, so a tab the server makes active stays out of sight
+# until the action asks the app to show it (session.select). Or Cmd+Left from the
+# new tab misses the pane you pressed Cmd+T in.
 t03_named_tab_opens_in_current_dir() {
   start_server
   mkdir -p "$RT/work/a" "$RT/work/b"
-  local s src first new
+  local s src first before new
   s=$(new_session w "$RT/work/a")
   src=$(new_tab "$s" second "$RT/work/b")   # not the active tab, so it can't pass by luck
   first=$(inspect "$s" | jq -r '.windows[0].label')
+  before=$(blocks_of "$s")
   press new_tab_named "$s" "$src" name=work
+  if queued; then ok "the app is asked to show it"; else bad "the app is asked to show it" "queued" "not queued"; fi
+  new=$(new_blocks "$s" "$before")
   expect_eq "a third tab, labeled work" "$first,second,work" "$(tabs_of "$s")"
-  expect_eq "and it is the active tab" work "$(active_tab "$s")"
-  new=$(focused "$s")
+  expect_eq "it is the active tab, with focus on its pane" "work $new" "$(active_tab "$s") $(focused "$s")"
   wait_for 5 in_dir "$new" "$RT/work/b"
   expect_eq "its shell starts in the pressing pane's directory" "$RT/work/b" "$(cwd_of "$new")"
+  press history_back "$s" "$new"
+  expect_eq "Cmd+Left from it returns to the pane you pressed Cmd+T in" "second $src" "$(active_tab "$s") $(focused "$s")"
 }
 
 # Break: a blank or empty name, or no answer to the prompt, still opens a tab (Rex

@@ -52,10 +52,11 @@ rex.action{
     local dir = util.block_cwd(ctx.session_id, ctx.block_id)
     local name = ask(args, "New window name: ")
     if not name then return end
-    history.record(ctx)
     local out, err = rex.session.new_window{ window_label = name, layout = shell_in(dir) }
     if not out then error("new_tab_named: " .. tostring(err), 0) end
-    return { window_id = out.window_id, block_id = out.block_ids[1] }
+    -- The app shows the tab it picks, not the server's active one: history.move asks
+    -- it to, after recording this pane so Cmd+Left comes back here.
+    return history.move(ctx, ctx.session_id, out.window_id, out.block_ids[1])
   end,
 }
 
