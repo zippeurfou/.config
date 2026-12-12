@@ -37,9 +37,9 @@ expect_dot() {   # expect_dot <description> <"● N" or "" for none>
 }
 
 diag() {
-  printf '      agents: %s\n' "$(ti list-panes -a -F '#{session_name}:#{window_name}=#{@agent_state}/#{pane_current_command}' | grep -v '=/' | tr '\n' ' ')"
-  printf '      status: %s\n' "$(screen | tail -n1)"
-  printf '      history: %s\n' "$(dump_hist)"
+  printf '      agents: %s\n' "$(ti list-panes -a -F '#{session_name}:#{window_name}=#{@agent_state}/#{pane_current_command}' 2>/dev/null | grep -v '=/' | tr '\n' ' ')"
+  printf '      status: %s\n' "$(screen 2>/dev/null | tail -n1)"
+  printf '      history: %s\n' "$(dump_hist 2>/dev/null)"
 }
 
 # --- tests: each names the break it catches -------------------------------------
@@ -222,5 +222,115 @@ a13_iterm_cmd_up_jumps() {
   key -H $bytes
   expect_at "Cmd+Up's bytes jump to the waiting agent (b1)" b:b1
 }
+
+# Break: a status-right set after TPM drops continuum's save job, so autosave
+# stops without a word. continuum only saves from a #(...) job it adds to
+# status-right as it loads, and the theme, plugins.conf and agent-attention.conf
+# all set status-right after that. Loads the real tmux.conf with TPM pointed at
+# a plugin dir that doesn't exist (no plugin runs) and resurrect at a temp dir.
+# No client attaches, so nothing draws the status line and the job never runs here.
+# The whole value is compared, so nothing visible can slip into the bar either.
+a15_status_right_keeps_continuums_autosave() {
+  stop_servers
+  env PATH="$SHIM:$PATH" SHELL=/bin/sh "$REAL_TMUX" -L "$INNER" -f /dev/null new-session -d -s a "$IDLE"
+  ti set-environment -g TMUX_PLUGIN_MANAGER_PATH "$SHIM/no-plugins/" \; set -g @resurrect-dir "$SHIM/resurrect"
+  ti source-file "$ROOT/tmux.conf"
+  [[ -z $(ti show -gqv @resurrect-save-script-path) ]] || { echo "harness: TPM loaded the real plugins; aborting" >&2; exit 2; }
+  local right job re='#\(([^)]*/continuum_save\.sh)\)'
+  right=$(ti show -gv status-right)
+  [[ $right =~ $re ]] && job=${BASH_REMATCH[1]/#\~/$HOME}
+  if [[ -x ${job:-} ]]; then
+    ok "status-right still runs continuum's save job"
+  else
+    bad "status-right still runs continuum's save job" "an executable continuum_save.sh (tmux-continuum installed? prefix I)" "${job:-no job in: $right}"
+  fi
+  local want='#{?#{&&:#{m:*/default,#{socket_path}},#{@continuum-save-last-timestamp}},#(~/.config/tmux/plugins/tmux-continuum/scripts/continuum_save.sh),}#{?#{E:@agent_dots},#[fg=#e0af68]● #{n:#{E:@agent_dots}} #[default],}'
+  if [[ $right == "$want" ]]; then
+    ok "and is exactly that job, behind the socket and timestamp gate, plus the same dot"
+  else
+    bad "and is exactly that job, behind the socket and timestamp gate, plus the same dot" "$want" "$right"
+  fi
+}
+
+# Break: continuum's save job runs on a second tmux server (tmux -L x, a pairing
+# socket), which then saves its own sessions over yours. Only a server on a socket
+# named default may run it. Two servers load agent-attention.conf, inner and dflt
+# (named default but in the temp dir, never your real socket), and a client draws
+# each status line. Both carry continuum's timestamp, so the socket is the only
+# difference. Their HOME is a fake one whose continuum_save.sh only logs the
+# socket that ran it, so the real script never runs.
+a16_only_a_socket_named_default_runs_the_save_job() {
+  stop_servers
+  fake_continuum
+  local isock dsock ipid
+  env HOME="$FAKE_HOME" PATH="$SHIM:$PATH" SHELL=/bin/sh "$REAL_TMUX" -L "$INNER" -f /dev/null new-session -d -s a "$IDLE"
+  env HOME="$FAKE_HOME" PATH="$SHIM:$PATH" SHELL=/bin/sh "$REAL_TMUX" -S "$DFLT" -f /dev/null new-session -d -s a "$IDLE"
+  ti set -g @continuum-save-interval 0 \; set -g @resurrect-dir "$SHIM/resurrect" \; source-file "$CONF"
+  td set -g @continuum-save-interval 0 \; set -g @resurrect-dir "$SHIM/resurrect" \; source-file "$CONF"
+  ti set -g @continuum-save-last-timestamp "$(date +%s)"
+  td set -g @continuum-save-last-timestamp "$(date +%s)"
+  # tmux starts status jobs a while after it first draws the line. A probe at the
+  # end of inner's status-right starts in the same pass as the save job would, so
+  # once the probe has logged and no save job runs under inner, it had its chance.
+  ti set -ga status-right "#($SHIM/probe.sh)"
+  isock=$(ti display -p '#{socket_path}')
+  dsock=$(td display -p '#{socket_path}')
+  ipid=$(ti display -p '#{pid}')
+  SHELL=/bin/sh "$REAL_TMUX" -L "$OUTER" -f /dev/null new-session -d -s host -x 100 -y 20 \
+    "env TERM=xterm-256color '$REAL_TMUX' -L '$INNER' attach -t a"
+  to new-window -d -t host: -n dflt "env TERM=xterm-256color '$REAL_TMUX' -S '$DFLT' attach -t a"
+  if wait_for 3 ran_on "$dsock"; then
+    ok "the save job runs on a socket named default"
+  else
+    bad "the save job runs on a socket named default" "$dsock in the job log" "$(tr '\n' ' ' <"$SAVE_LOG")"
+  fi
+  wait_for 3 ran_on "probe $isock" || { echo "harness: inner's status line never ran its jobs" >&2; exit 2; }
+  wait_for 3 no_save_job_under "$ipid" || { echo "harness: a save job on inner never finished" >&2; exit 2; }
+  if ! ran_on "$isock"; then
+    ok "and not on any other socket"
+  else
+    bad "and not on any other socket" "no $isock in the job log" "$(tr '\n' ' ' <"$SAVE_LOG")"
+  fi
+}
+
+# Break: the default server saves although continuum decided it must not (two
+# tmux clients were alive when TPM loaded, so it set no timestamp), and saves at
+# once, so resurrect's last points at the bare, unrestored session. dflt loads
+# agent-attention.conf without continuum's timestamp and a client draws its
+# status line; the same fake HOME logs any run of the save job.
+a17_default_socket_without_continuums_timestamp_never_saves() {
+  stop_servers
+  fake_continuum
+  local dsock dpid
+  env HOME="$FAKE_HOME" PATH="$SHIM:$PATH" SHELL=/bin/sh "$REAL_TMUX" -S "$DFLT" -f /dev/null new-session -d -s a "$IDLE"
+  td set -g @continuum-save-interval 0 \; set -g @resurrect-dir "$SHIM/resurrect" \; source-file "$CONF"
+  td set -ga status-right "#($SHIM/probe.sh)"   # the same probe as in a16
+  dsock=$(td display -p '#{socket_path}')
+  dpid=$(td display -p '#{pid}')
+  SHELL=/bin/sh "$REAL_TMUX" -L "$OUTER" -f /dev/null new-session -d -s host -x 100 -y 20 \
+    "env TERM=xterm-256color '$REAL_TMUX' -S '$DFLT' attach -t a"
+  wait_for 3 ran_on "probe $dsock" || { echo "harness: dflt's status line never ran its jobs" >&2; exit 2; }
+  wait_for 3 no_save_job_under "$dpid" || { echo "harness: a save job on dflt never finished" >&2; exit 2; }
+  if ! ran_on "$dsock"; then
+    ok "without continuum's timestamp, not even the default socket runs the save job"
+  else
+    bad "without continuum's timestamp, not even the default socket runs the save job" "no $dsock in the job log" "$(tr '\n' ' ' <"$SAVE_LOG")"
+  fi
+}
+
+# a16 and a17's fake HOME: its continuum_save.sh logs to SAVE_LOG the socket that
+# ran it, one line per run, and the probe logs "probe <socket>".
+FAKE_HOME="$SHIM/home"
+SAVE_LOG="$SHIM/save-job.log"
+fake_continuum() {
+  local stub="$FAKE_HOME/.config/tmux/plugins/tmux-continuum/scripts/continuum_save.sh"
+  mkdir -p "${stub%/*}"
+  printf '#!/bin/sh\necho "${TMUX%%%%,*}" >>"%s"\n' "$SAVE_LOG" >"$stub"
+  printf '#!/bin/sh\necho "probe ${TMUX%%%%,*}" >>"%s"\n' "$SAVE_LOG" >"$SHIM/probe.sh"
+  chmod +x "$stub" "$SHIM/probe.sh"
+  : >"$SAVE_LOG"
+}
+ran_on() { grep -qxF -- "$1" "$SAVE_LOG"; }
+no_save_job_under() { ! pgrep -P "$1" -f continuum_save.sh >/dev/null; }
 
 run_tests

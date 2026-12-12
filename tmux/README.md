@@ -227,16 +227,29 @@ The opencode half of the agent dot lives outside this folder:
 
 ## Persistence behaviour
 - **continuum** auto-saves every 15 min and **auto-restores on tmux start**.
+- **Autosave runs from `status-right`.** continuum saves from a `#(...)` job there that prints nothing.
+  The theme and `plugins.conf` overwrite `status-right` after continuum adds it, so `agent-attention.conf`
+  puts the job back in front of the dot. Leave it out and autosave stops, with no error anywhere.
+- **Only the default server saves, and only once continuum enables it.** The job runs only on the socket
+  named `default`, the one auto-attach starts, so a second server (`tmux -L x`, a pairing socket) can't save
+  its sessions over yours. It also waits for `@continuum-save-last-timestamp`, which continuum sets when it
+  enables autosave at startup. When several tmux clients start at once (eg. iTerm reopening two windows),
+  continuum turns off restore and autosave for that server, as upstream does. Then
+  `tmux show -gv @continuum-save-last-timestamp` prints nothing, and `prefix r` lets continuum decide again.
 - Quit iTerm2 → reopen → workspace returns (layout, cwd, nvim sessions).
 - Over SSH: `prefix d` to detach; later `tmuxa <name>` (or `prefix Tab`) to reattach.
 - Save state lives in `~/.local/share/tmux/resurrect/` (outside this repo).
+- **Tests.** In `bash ~/.config/tmux/tests/agent-attention.test.sh`, a15 fails if a later `status-right`
+  drops the job, a16 if the job runs on a socket not named `default`, and a17 if it runs without
+  continuum's timestamp.
 
 ## Dependencies
 Present: `fzf`, `zoxide`, brew `bash` 5.3, `jq`, `bc`, `gdate`. The tests also use coreutils' `gsleep`
 (as a fake opencode) and `bun` (plugin tests). **`status-right` only shows the agent dot.** `plugins.conf`
 blanks the theme's widgets and `agent-attention.conf` puts the dot there, so the bar is the session name +
 window tabs, plus `● N` while agents wait (`show_hostname` is `0` in `theme.conf`). To get the theme's
-path / git widgets back, remove the `status-right` lines in both files; **battery / netspeed** additionally need:
+path / git widgets back, remove the `status-right` lines in both files (that drops continuum's save job too, see
+**Persistence behaviour**); **battery / netspeed** additionally need:
 ```
 brew install gawk gnu-sed
 # then in theme.conf set the widget(s) to 1 and: prefix r

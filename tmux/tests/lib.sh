@@ -3,10 +3,12 @@
 # a01_*, and end with run_tests.
 #
 # Safety: your live tmux server is never touched. Every test builds two throwaway
-# servers on their own sockets, and teardown kills only those two:
+# servers on their own sockets (one test adds a third), and teardown kills only those:
 #   inner (-L navtest-<pid>)   loads the confs under test and runs their scripts
 #   outer (-L navouter-<pid>)  hosts a real client attached to inner, so tests type
 #                              keys at it the way you would (C-b Left, iTerm's bytes)
+#   dflt (-S <temp>/default)   a socket named default like your live one, but in the
+#                              temp dir, for the test about which socket autosaves
 # Before inner starts, a tmux shim goes first on its PATH, so every bare `tmux` a
 # script runs (from inner's hooks and bindings) is pinned to the inner socket.
 set -uo pipefail
@@ -39,14 +41,18 @@ AGENT="exec '$SHIM/opencode' 86400"
 
 ti() { "$REAL_TMUX" -L "$INNER" "$@"; }
 to() { "$REAL_TMUX" -L "$OUTER" "$@"; }
+DFLT="$SHIM/default"
+td() { "$REAL_TMUX" -S "$DFLT" "$@"; }
 
 SOCKDIR="${TMUX_TMPDIR:-/tmp}/tmux-$(id -u)"
 stop_servers() {
-  # Label-scoped on purpose: these two sockets are the only servers this file kills.
-  [[ $INNER == navtest-* && $OUTER == navouter-* ]] || { echo "refusing: unexpected socket labels" >&2; exit 2; }
+  # Label-scoped on purpose: these sockets are the only servers this file kills.
+  [[ $INNER == navtest-* && $OUTER == navouter-* && -n $SHIM && $DFLT == "$SHIM"/default ]] ||
+    { echo "refusing: unexpected socket labels" >&2; exit 2; }
   to kill-server 2>/dev/null
   ti kill-server 2>/dev/null
-  rm -f "$SOCKDIR/$INNER" "$SOCKDIR/$OUTER"   # tmux leaves the socket file behind
+  td kill-server 2>/dev/null
+  rm -f "$SOCKDIR/$INNER" "$SOCKDIR/$OUTER" "$DFLT"   # tmux leaves the socket file behind
   return 0
 }
 # A background loop that runs a script (nav-history's hammer) must die before the
@@ -143,6 +149,11 @@ start() {
   INNER_PID=$(ti display -p '#{pid}')
   # Mirror the live options that matter: killing a session hops to another one.
   ti set -g automatic-rename off \; set -g detach-on-destroy off \; set -g display-time 4000
+  # agent-attention.conf runs continuum's autosave job only on a socket named
+  # default, so it never runs here, and with no TPM it has no save script anyway.
+  # If that gate ever goes, interval 0 still makes the job exit at once, and any
+  # save would land in this temp dir, never in ~/.local/share/tmux/resurrect.
+  ti set -g @continuum-save-interval 0 \; set -g @resurrect-dir "$SHIM/resurrect"
   ti new-window -d -t a: -n a2 "$IDLE"
   ti new-session -d -s b -n b1 "$IDLE"
   ti new-session -d -s c -n c1 "$IDLE"
