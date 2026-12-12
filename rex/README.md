@@ -9,7 +9,8 @@ Rex terms: **session** = workspace, **tab** = Rex window = tmux window, **pane**
 ## Principles (carried over from `tmux/README.md`)
 
 - **One canonical layer + one local alias.** `C-b <key>` is the complete set; `Cmd+<key>` is a
-  faster alias for the same actions. `Ctrl` is reserved for shell finders, except `Ctrl+1..9`.
+  faster alias for the same actions. `Ctrl` is reserved for shell finders, except `Ctrl+1..9` and
+  `Ctrl+Shift+Up/Down`.
 - **session = project, tab = task, pane = view.** Sessions take their folder's name; you name tabs.
 - **Quiet attention.** No banners, no sounds. Something on screen says *whether* agents wait,
   `Cmd+Up` takes you *there*, `Cmd+Left` brings you back.
@@ -59,6 +60,7 @@ applying; `rex keymap` shows the merged result. `rex` is on PATH inside Rex pane
 | Cmd+Shift+D | `C-b s` | Split stacked, current dir | `split_here` down |
 | Ctrl+1..9 | `C-b 1..9` | Tab N | `client.tab.goto` |
 | Cmd+Shift+[ / ] | `C-b b` / `n` | Previous / next tab | `client.tab.previous` / `next` |
+| Ctrl+Shift+Up / Down | `C-b <` / `>` | Move tab left / right (Rex's own default keys) | `client.tab.move.backward` / `forward` |
 | Cmd+I/J/K/L | `C-b k/h/j/l` | Focus up / left / down / right | `pane.focus` |
 | Cmd+Return | `C-b m` | Zoom toggle | `pane.zoom` |
 | Cmd+P | `C-b f` | Projects picker | `projects` |
@@ -190,8 +192,8 @@ not resume yet (opencode 2.4.6 strips Rex's resume token); same as under tmux to
 **Keys and messages**
 
 - `C-b H/J/K/L` resize once per C-b, by 5% of the split (tmux: 5 cells, repeating). Press C-b
-  again for the next step. `C-b b/n` and `C-b ( )` don't repeat either; Cmd+Shift+[ / ] are one
-  chord.
+  again for the next step. `C-b b/n`, `C-b < >` and `C-b ( )` don't repeat either; Cmd+Shift+[ / ]
+  and Ctrl+Shift+Up / Down are one chord.
 - `C-b r` shows Rex's own reload notice, not `tmux: config reloaded`. A reload also forgets what
   Cmd+Up marked seen and Cmd+O's previous session. In the middle of a walk it drops forward, and
   the next back goes to the tab you came from, not further back.

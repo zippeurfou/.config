@@ -28,6 +28,8 @@ s|shift+cmd+d|split_here|{"direction":"down"}|C-b s|Cmd+Shift+D
 9|ctrl+9|client.tab.goto|{"index":9}|C-b 9|Ctrl+9
 b|shift+cmd+[|client.tab.previous||C-b b|Cmd+Shift+[
 n|shift+cmd+]|client.tab.next||C-b n|Cmd+Shift+]
+shift+,|ctrl+shift+up|client.tab.move.backward||C-b <|Ctrl+Shift+Up
+shift+.|ctrl+shift+down|client.tab.move.forward||C-b >|Ctrl+Shift+Down
 k|cmd+i|pane.focus|{"direction":"up"}|C-b k|Cmd+I
 h|cmd+j|pane.focus|{"direction":"left"}|C-b h|Cmd+J
 j|cmd+k|pane.focus|{"direction":"down"}|C-b j|Cmd+K
@@ -160,7 +162,7 @@ t02_every_prefix_key_resolves() {
 # so the tmux muscle memory for windows 1-9 is gone.
 t03_ctrl_digits_select_tabs() {
   start_keys
-  expect_binds "Ctrl+1..9 go to tab 1..9" "$(direct_keys | awk -F'|' '$1 ~ /^ctrl\+/')"
+  expect_binds "Ctrl+1..9 go to tab 1..9" "$(direct_keys | awk -F'|' '$1 ~ /^ctrl\+[1-9]$/')"
 }
 
 # Break: remote tmux (ssh) never gets its prefix: C-b C-b sends nothing, or C-b alone
@@ -291,6 +293,13 @@ t10_nothing_else_is_bound() {
   expect_lines "the keymap holds exactly the KEYS chords" \
     "$( (prefix_chords; direct_keys) | cut -d'|' -f1)" \
     "$(jq -r '.bindings[] | (if .mode then .mode + "/" else "" end) + (.keys | join(">"))' <<<"$KEYMAP")"
+}
+
+# Break: Ctrl+Shift+Up / Down stop moving the tab (another action, or the two swapped),
+# so they no longer do what C-b < / > do, or what they do under iTerm2 + tmux.
+t12_ctrl_shift_up_down_move_the_tab() {
+  start_keys
+  expect_binds "Ctrl+Shift+Up / Down move the tab left / right" "$(direct_keys | awk -F'|' '$1 ~ /^ctrl\+shift\+/')"
 }
 
 run_tests

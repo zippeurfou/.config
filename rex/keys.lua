@@ -21,6 +21,8 @@ M.BINDINGS = {
   { key = "ctrl+9", prefix = "9", action = "client.tab.goto", args = { index = 9 }, note = "Tab 9" },
   { key = "shift+cmd+[", prefix = "b", action = "client.tab.previous", note = "Previous tab" },
   { key = "shift+cmd+]", prefix = "n", action = "client.tab.next", note = "Next tab" },
+  { key = "ctrl+shift+up", prefix = "shift+,", action = "client.tab.move.backward", note = "Move tab left" },
+  { key = "ctrl+shift+down", prefix = "shift+.", action = "client.tab.move.forward", note = "Move tab right" }, -- gitleaks:allow (a key chord, not a secret)
   { key = "cmd+i", prefix = "k", action = "pane.focus", args = { direction = "up" }, note = "Focus pane up" },
   { key = "cmd+j", prefix = "h", action = "pane.focus", args = { direction = "left" }, note = "Focus pane left" },
   { key = "cmd+k", prefix = "j", action = "pane.focus", args = { direction = "down" }, note = "Focus pane down" },
