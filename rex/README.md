@@ -41,8 +41,7 @@ rex/
 │   ├── run.sh      # runs them all
 │   ├── lib.sh      # the throwaway server and the asserts
 │   └── quiet.sh    # reads that add no focus-history entry, for suites that check history
-├── README.md       # this file
-└── PLAN.md         # how it was built, and the morning checklist
+└── README.md       # this file
 ```
 
 Rex reads only `init.lua`; `require` loads files next to it (flat, no subdirectories).
@@ -270,7 +269,7 @@ not resume yet (opencode 2.4.6 strips Rex's resume token); same as under tmux to
 state and runtime dirs, autostart off, endpoint checked before any change) and never touch the live
 one. `guards.test.sh` checks the Rex-only lines in zsh and AeroSpace, and asks AeroSpace for a dry
 run. `settings.test.sh` reads the app's settings and never writes them. Key presses themselves, the
-app switching sessions, and what the app draws need a human: see the checklist in `PLAN.md`.
+app switching sessions, and what the app draws need a human to check.
 
 ## Rollback
 
